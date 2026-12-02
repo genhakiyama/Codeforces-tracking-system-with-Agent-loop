@@ -1,0 +1,20 @@
+{
+  "skills": {
+    "judge": {
+      "commit": "23e2428e809d77717f8acc9659c374a3a1fcb93e",
+      "computedHash": "ad30960a9aa4675382f5b3b2619982a50f76d692e3deea568035ef2a94eac389",
+      "skillPath": "skills/judge/SKILL.md",
+      "source": "NeoLabHQ/context-engineering-kit",
+      "sourceType": "github"
+    },
+    "research": {
+      "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "computedHash": "7662666af51f8b1672ed7d88360d4b82656da21bb7b11c49e956eeb3036b85d5",
+      "installMode": "copy",
+      "skillPath": "skills/engineering/research/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

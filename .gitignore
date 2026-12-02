@@ -1,0 +1,13 @@
+node_modules/
+.npm-cache/
+.playwright-mcp/
+.env
+.env.*
+data/
+.venv/
+dist/
+build/
+coverage/
+__pycache__/
+*.pyc
+.DS_Store
