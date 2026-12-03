@@ -99,8 +99,28 @@ When `/give-me-report` is triggered, `workflows/build_loop.py` runs the followin
 
 ## Sample Generated Reports
 
-- **Segment Trees:** [Report](docs/reports/2026-12-02-segment-trees.md) · [Research Notes](docs/research/segment-trees.md)
+- **Complexity Proof Mathematics:** [Report](docs/reports/2026-12-04-complexity-proof-mathematics.md) · [Research Notes](docs/research/complexity-proof-mathematics.md)
+- **Sqrt Decomposition:** [Report](docs/reports/2026-12-03-sqrt-decomposition.md) · [Research Notes](docs/research/sqrt-decomposition.md)
 - **Segment Tree Beats:** [Report](docs/reports/2026-12-02-segment-tree-beats.md) · [Research Notes](docs/research/segment-tree-beats.md)
+- **Segment Trees:** [Report](docs/reports/2026-12-02-segment-trees.md) · [Research Notes](docs/research/segment-trees.md)
+
+---
+
+## GitHub Pages Deployment
+
+This repository includes a zero-dependency static site generator (`scripts/build_pages.py`) and GitHub Actions workflow (`.github/workflows/deploy-pages.yml`) that automatically publishes all `docs/reports/*.md` and `docs/research/*.md` files with sidebar navigation, search, light/dark theme toggle, `C++23` syntax highlighting, and full MathJax v3 rendering (` ```math ` blocks and `` $`...`$ `` inline math).
+
+### Enable GitHub Pages (One-Time Setup)
+1. Push your changes to `main`.
+2. In your GitHub repository, open **Settings → Pages**.
+3. Under **Build and deployment → Source**, select **GitHub Actions**.
+4. The **Deploy Docs to GitHub Pages** workflow runs automatically on every push to `main` touching `docs/` (or manually via **Actions → Deploy Docs to GitHub Pages → Run workflow**).
+
+### Preview Locally
+```bash
+python3 scripts/build_pages.py --docs docs --output _site
+python3 -m http.server 8000 --directory _site
+```
 
 ---
 
