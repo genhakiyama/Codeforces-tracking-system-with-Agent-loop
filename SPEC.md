@@ -42,11 +42,11 @@ Every `/give me report` output must explain the topic **in depth** (not surface-
 ### GitHub Flavored Markdown (GFM) Compliance (Required)
 Every committed Markdown file (`docs/reports/<YYYY-MM-DD>-<slug>.md` and `docs/research/<slug>.md`) MUST render cleanly on GitHub with zero format errors:
 - **Repository-Relative Links Only:** Never embed local `file:///` paths in committed Markdown files. Use repository-relative links (e.g., `../research/<slug>.md`) or valid `https://` URLs.
-- **GitHub Display Math (`$$`):** Always write display equations as multi-line blocks with opening `$$` and closing `$$` on their own lines, surrounded by a blank line before and after. Never write single-line `$$...$$` directly attached to a paragraph or jammed inside a list item without block separation.
+- **GitHub Display Math (```` ```math ````):** Always write display equations as ```` ```math ```` fenced code blocks surrounded by a blank line before and after. Do **not** use `$$` blocks, because GitHub's GFM parser strips backslashes (`\{`, `\}`, `\\`, `\_`) inside `$$` and breaks MathJax rendering.
 - **GitHub Inline Math (`$` / `` $`...`$ ``):**
   - Never put spaces immediately inside `$` delimiters (`$x$`, not `$ x $`).
-  - Never wrap inline math directly in Markdown emphasis markers (avoid `**$...$**` or `*$...$*`; use plain `$...$` or LaTeX styling such as `$\mathbf{...}$`).
-  - Use GitHub's `` $`...`$ `` inline math syntax whenever expressions contain underscores, asterisks, or braces that could conflict with GFM emphasis parsing.
+  - Use GitHub's `` $`...`$ `` inline math syntax for any expression containing `_`, `*`, `{`, `}`, `\`, or `|` so GFM emphasis/escaping never corrupts LaTeX (even across multiple inline formulas on the same line).
+  - Never place Markdown emphasis markers (`**` or `*`) immediately wrapping or touching `$` delimiters (avoid `**$...$**`, `**$...$ text**`, or `*$...$*`).
   - Never place LaTeX math inside raw HTML tags (e.g., `<summary>` inside `<details>`), because GitHub does not render MathJax inside raw HTML.
 - **GFM Tables:** Always place a blank line before and after every table, keep column counts consistent across all rows with a valid separator row (`| --- |`), and never put unescaped `|` inside table cells (use `\mid` inside math or `\|` in text).
 - **Code Fences, Headings & Block Spacing:** Always specify a language identifier on fenced code blocks (e.g., ```` ```cpp ````), ensure every fence is properly closed, separate headings, lists, blockquotes, and code blocks with blank lines, and escape raw `<...>` in prose so it is not parsed as broken HTML.

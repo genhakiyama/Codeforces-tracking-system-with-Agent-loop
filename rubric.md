@@ -101,8 +101,8 @@ Evaluates adherence to `SPEC.md` §2.4, §3 (including GitHub Flavored Markdown 
 - All **7 required sections** are present and clearly organized.
 - **GitHub Flavored Markdown (GFM) Compliance:** Both `docs/reports/<YYYY-MM-DD>-<slug>.md` and `docs/research/<slug>.md` must render cleanly on GitHub:
   - **No local `file:///` links:** Internal links must be repository-relative (e.g., `../research/<slug>.md`); external links must be valid `https://` URLs.
-  - **Valid GitHub Display Math (`$$`):** Opening and closing `$$` must each appear on their own lines, surrounded by blank lines before and after (no single-line `$$...$$` attached to paragraphs or list items).
-  - **Valid GitHub Inline Math:** No spaces immediately inside `$` delimiters; no direct emphasis wrapping (`**$...$**` or `*$...$*`); use `` $`...`$ `` when needed to avoid GFM underscore/asterisk collisions; no LaTeX math inside raw HTML tags (such as `<summary>`).
+  - **Valid GitHub Display Math (```` ```math ````):** All display equations must use ```` ```math ```` fenced code blocks surrounded by blank lines before and after (never `$$`, which suffers from GFM backslash unescaping of `\{`, `\}`, `\\`, `\_`).
+  - **Valid GitHub Inline Math:** No spaces immediately inside `$` delimiters; use `` $`...`$ `` for any inline math containing `_`, `*`, `{`, `}`, `\`, or `|`; no `**` or `*` emphasis markers touching `$`; no LaTeX math inside raw HTML tags (such as `<summary>`).
   - **Valid GFM Tables & Blocks:** Blank lines before and after every table, code fence, heading, and blockquote; consistent table column counts; no unescaped `|` inside table cells (use `\mid` in math); language-tagged, properly closed code fences; no broken raw HTML tags.
 - Workspace-local hygiene respected: no stray build artifacts/binaries, no secrets, no committed `data/` or `.env`, and no unrequested web/UI scaffolding.
 
@@ -120,7 +120,7 @@ Per `SPEC.md` Milestone 3, the Judge must apply these caps and list each violati
 1. **Solved-Problem Leakage:** If any problem ID in Section 6 appears in `data/cf_profile.json` (`solved_problem_ids`), Criterion 5 score **cannot exceed 2.0**.
 2. **Compilation Failure:** If the `C++23` reference implementation does not compile cleanly under `-std=c++23`, Criterion 4 score **cannot exceed 2.0**.
 3. **Missing Required Section or Wrong Output Directory:** If any of the 7 required sections in `SPEC.md` §3 is missing, or if the report is stored outside the `docs/` folder (`docs/reports/<YYYY-MM-DD>-<slug>.md`), Criterion 6 score **cannot exceed 2.0**.
-4. **GitHub Markdown (GFM) Format Error:** If `docs/reports/<YYYY-MM-DD>-<slug>.md` or `docs/research/<slug>.md` contains GitHub-breaking formatting errors (`file:///` links, single-line `$$...$$` display math without blank-line separation, `**$...$**` or `*$...$*` emphasis-wrapped math, LaTeX inside raw HTML tags such as `<summary>`, tables missing blank lines or broken by unescaped `|`, or unclosed/untagged code fences), Criterion 6 score **cannot exceed 2.0**.
+4. **GitHub Markdown (GFM) Format Error:** If `docs/reports/<YYYY-MM-DD>-<slug>.md` or `docs/research/<slug>.md` contains GitHub-breaking formatting errors (`file:///` links, raw `$$` display math instead of ```` ```math ```` fences, unshielded `_`/`\`/`{`/`}` in `$...$` instead of `` $`...`$ ``, `**` or `*` touching `$`, LaTeX inside raw HTML tags such as `<summary>`, tables missing blank lines or broken by unescaped `|`, or unclosed/untagged code fences), Criterion 6 score **cannot exceed 2.0**.
 
 ---
 
@@ -143,5 +143,5 @@ Per `SPEC.md` Milestone 3, the Judge must apply these caps and list each violati
 4. Confirm Section 6 has 6–10+ problems (across Codeforces, Luogu, and/or QOJ) spanning Foundational / Core Target Band / Stretch tiers with Platform & ID, direct URL, Rating / Difficulty, Variant/Sub-technique, and 1-line non-spoiler hint.
 5. Confirm `C++23` compilation verification was run cleanly and no stray binaries remain in the repo.
 6. Confirm all 7 required sections from `SPEC.md` §3 are present and tailored to `data/cf_profile.md`.
-7. Audit both `docs/research/<slug>.md` and `docs/reports/<YYYY-MM-DD>-<slug>.md` for GitHub Flavored Markdown (GFM) compliance (no `file:///` links, multi-line `$$` display math with blank lines, no `**$...$**` or math inside raw HTML tags, blank-line-separated tables without unescaped `|`, and properly closed language-tagged code fences).
+7. Audit both `docs/research/<slug>.md` and `docs/reports/<YYYY-MM-DD>-<slug>.md` for GitHub Flavored Markdown (GFM) compliance (no `file:///` links, ```` ```math ```` fenced display math with blank lines, `` $`...`$ `` for inline math with special chars, no `**`/`*` touching `$`, no math inside raw HTML tags, blank-line-separated tables without unescaped `|`, and properly closed language-tagged code fences).
 8. Verify weighted score arithmetic (`sum(weight * score)` across all 6 criteria) and run a self-verification pass.
