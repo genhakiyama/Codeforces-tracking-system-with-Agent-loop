@@ -17,12 +17,12 @@ When the user commands **`/give me report`** (or **`/give-me-report`**, optional
 3. **Source Priority Order:**
    1. **OI Wiki (`https://oi-wiki.org/`)** — canonical definitions, proofs, variants, and complexity analysis.
    2. **Chinese National Team Papers (国家集训队论文 / NOI & IOI China papers)** — deep theoretical insights, advanced tricks, amortized/potential proofs, and problem reductions (cite author, year, and paper title).
-   3. **Official Codeforces API & Editorials** (`https://codeforces.com/apiHelp`) — problem metadata, constraints, and canonical tags.
+   3. **Official Codeforces API & Editorials (`https://codeforces.com/apiHelp`), Luogu (`https://www.luogu.com.cn/`), and QOJ (`https://qoj.ac/`)** — verified problem metadata, constraints, difficulty/ratings, and canonical tags.
    4. **International Cross-Checks** (CP-Algorithms, USACO Guide) — only to supplement or cross-verify when Chinese sources are unavailable.
 4. **Generate Deep Personalized Report:**
-   - Synthesize findings into a comprehensive Markdown report saved strictly inside `docs/reports/<YYYY-MM-DD>-<slug>.md` (and present a concise summary with clickable links).
+   - Synthesize findings into a comprehensive, **GitHub Flavored Markdown (GFM)-compliant** report saved strictly inside `docs/reports/<YYYY-MM-DD>-<slug>.md` (and present a concise summary with clickable links).
 5. **Deterministic Verification & Context-Isolated Judging (`workflows/build_loop.py` + `rubric.md`):**
-   - Run deterministic guardrails (`docs/` output location, `C++23` compilation, minimum 6–10 problems, zero overlap with `solved_problem_ids`).
+   - Run deterministic guardrails (`docs/` output location, `C++23` compilation, minimum 6–10 problems, zero overlap with `solved_problem_ids`, and GitHub Flavored Markdown formatting checks).
    - Dispatch a fresh-context, read-only Judge against `rubric.md` (never leaking `pass_score`) and iterate fixes until the report converges.
 
 ## 3. Report Depth & Required Sections
@@ -32,12 +32,24 @@ Every `/give me report` output must explain the topic **in depth** (not surface-
 3. **Formal Theory & Proofs:** Rigorous definitions, correctness proofs, invariants, and complexity derivations (explicitly incorporating insights from OI Wiki and Chinese National Team papers).
 4. **Variants, Extensions & Constant-Factor Optimizations:** Common transformations, advanced extensions (e.g., lazy propagation, persistent/dynamic variants, state-space tricks), and trade-offs.
 5. **Idiomatic Reference Implementation (`C++23`) & Pitfall Guardrails:** Clean, contest-ready code in the user's top language plus an edge-case/invariant checklist tailored to the user's dominant non-AC verdicts (e.g., `WRONG_ANSWER` stress-testing & overflow checks, `TIME_LIMIT_EXCEEDED` fast I/O & complexity).
-6. **Curated Topic Problemset (Personalized Practice Ladder):** A structured problemset table for the topic (minimum 6–10 unsolved problems, strictly excluding `solved_problem_ids` from `data/cf_profile.json`), organized into tiers:
-   - **Foundational / Warm-up** (below target band, to lock in mechanics & clean implementation)
-   - **Core Target Band** (inside the user's `Recommended Practice Band` from `data/cf_profile.md`, covering key variants)
-   - **Stretch / Olympiad-Level** (above target band, including classic Codeforces / Chinese National Team paper benchmark problems)
-   - Each problem entry must include: **Problem ID & direct URL**, **Rating**, **Specific Variant / Sub-technique Tested**, and a **1-line non-spoiler starting hint**.
-7. **Primary Source Citations:** Exact URLs and references to OI Wiki pages, Chinese papers (title/author/year), and Codeforces problems.
+6. **Curated Topic Problemset (Personalized Practice Ladder):** A structured problemset table for the topic (minimum 6–10 unsolved problems sourced across **Codeforces**, **Luogu** (`https://www.luogu.com.cn/`), and **QOJ** (`https://qoj.ac/`), strictly excluding all Codeforces IDs in `solved_problem_ids` from `data/cf_profile.json`), organized into tiers:
+   - **Foundational / Warm-up** (below target band, e.g., Codeforces or Luogu template/classic problems to lock in mechanics & clean implementation)
+   - **Core Target Band** (inside the user's `Recommended Practice Band` from `data/cf_profile.md`, covering key variants across Codeforces, Luogu, and QOJ)
+   - **Stretch / Olympiad-Level** (above target band, including classic Codeforces, **Luogu** NOI/省选/Ynoi, and **QOJ** ICPC/IOI/Chinese National Team paper benchmark problems)
+   - Each problem entry must include: **Platform & Problem ID with direct URL** (`Codeforces`, `Luogu`, or `QOJ`), **Rating / Difficulty** (CF rating, Luogu difficulty tier, or QOJ contest / estimated CF-equivalent rating), **Specific Variant / Sub-technique Tested**, and a **1-line non-spoiler starting hint**.
+7. **Primary Source Citations:** Exact URLs and references to OI Wiki pages, Chinese papers (title/author/year), and Codeforces / Luogu / QOJ problems.
+
+### GitHub Flavored Markdown (GFM) Compliance (Required)
+Every committed Markdown file (`docs/reports/<YYYY-MM-DD>-<slug>.md` and `docs/research/<slug>.md`) MUST render cleanly on GitHub with zero format errors:
+- **Repository-Relative Links Only:** Never embed local `file:///` paths in committed Markdown files. Use repository-relative links (e.g., `../research/<slug>.md`) or valid `https://` URLs.
+- **GitHub Display Math (`$$`):** Always write display equations as multi-line blocks with opening `$$` and closing `$$` on their own lines, surrounded by a blank line before and after. Never write single-line `$$...$$` directly attached to a paragraph or jammed inside a list item without block separation.
+- **GitHub Inline Math (`$` / `` $`...`$ ``):**
+  - Never put spaces immediately inside `$` delimiters (`$x$`, not `$ x $`).
+  - Never wrap inline math directly in Markdown emphasis markers (avoid `**$...$**` or `*$...$*`; use plain `$...$` or LaTeX styling such as `$\mathbf{...}$`).
+  - Use GitHub's `` $`...`$ `` inline math syntax whenever expressions contain underscores, asterisks, or braces that could conflict with GFM emphasis parsing.
+  - Never place LaTeX math inside raw HTML tags (e.g., `<summary>` inside `<details>`), because GitHub does not render MathJax inside raw HTML.
+- **GFM Tables:** Always place a blank line before and after every table, keep column counts consistent across all rows with a valid separator row (`| --- |`), and never put unescaped `|` inside table cells (use `\mid` inside math or `\|` in text).
+- **Code Fences, Headings & Block Spacing:** Always specify a language identifier on fenced code blocks (e.g., ```` ```cpp ````), ensure every fence is properly closed, separate headings, lists, blockquotes, and code blocks with blank lines, and escape raw `<...>` in prose so it is not parsed as broken HTML.
 
 ## 4. Milestones & Acceptance Criteria
 
@@ -52,8 +64,9 @@ Every `/give me report` output must explain the topic **in depth** (not surface-
 
 ### Milestone 3: Quality & Verification
 - [x] Every claim, proof, and complexity bound in generated reports is backed by cited primary sources (OI Wiki / Chinese papers / CF API).
-- [x] Every problem in the topic problemset has a verified ID/URL/rating and strictly excludes all IDs in `data/cf_profile.json` (`solved_problem_ids`).
+- [x] Every problem in the topic problemset (Codeforces, Luogu, or QOJ) has a verified ID/URL/difficulty and strictly excludes all Codeforces IDs in `data/cf_profile.json` (`solved_problem_ids`).
 - [x] Code snippets compile cleanly with the user's preferred language standard (`C++23`) and respect workspace hygiene.
+- [x] All generated Markdown files (`docs/reports/` and `docs/research/`) strictly satisfy GitHub Flavored Markdown (GFM) rendering criteria (repo-relative links, multi-line `$$` display math with blank lines, GFM-safe inline math, properly spaced tables/fences, and no LaTeX inside raw HTML).
 
 ## 5. Non-Goals / Constraints
 - No web server or frontend application is required; this is an agent-driven research and reporting system.

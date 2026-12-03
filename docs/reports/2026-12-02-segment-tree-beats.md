@@ -35,10 +35,10 @@ Your recent contest trajectory shows rapid upward momentum (**1240 → 1764**, +
 ## 2. Progressive Intuition (Hint-First Pedagogy)
 
 Consider the canonical founding problem (**HDU 5306 — *Gorgeous Sequence***):
-> Given an array $a_1, \dots, a_n$, support $m$ operations:
-> 1. `chmin(L, R, v)`: for every $i \in [L, R]$, set $a_i \leftarrow \min(a_i, v)$.
-> 2. `max(L, R)`: output $\max_{i=L}^{R} a_i$.
-> 3. `sum(L, R)`: output $\sum_{i=L}^{R} a_i$.
+> Given an array $`a_1, \dots, a_n`$, support $m$ operations:
+> 1. `chmin(L, R, v)`: for every $i \in [L, R]$, set $`a_i \leftarrow \min(a_i, v)`$.
+> 2. `max(L, R)`: output $`\max_{i=L}^{R} a_i`$.
+> 3. `sum(L, R)`: output $`\sum_{i=L}^{R} a_i`$.
 
 Before looking at the full data structure, build the mechanism step by step:
 
@@ -46,8 +46,12 @@ Before looking at the full data structure, build the mechanism step by step:
 <summary><strong>Hint 1 — Observation: Why does standard lazy propagation break on <code>chmin</code>?</strong></summary>
 
 Standard lazy propagation requires the update function $f$ to be an **endomorphism** over the node's aggregate operator $\oplus$:
-$$f(a \oplus b) = f(a) \oplus f(b)$$
-Range addition works because $\sum (a_i + d) = (\sum a_i) + \text{len} \cdot d$.  
+
+$$
+f(a \oplus b) = f(a) \oplus f(b)
+$$
+
+Range addition works because $`\sum (a_i + d) = (\sum a_i) + \text{len} \cdot d`$.  
 Range `chmin(v)` fails because $\min(a_i, v)$ is **nonlinear**: some elements in $[l, r]$ satisfy $a_i > v$ (and shrink to $v$), while others satisfy $a_i \le v$ (and do not change). Knowing only $\sum a_i$ and $v$ is insufficient to compute $\sum \min(a_i, v)$ in $O(1)$.
 
 </details>
@@ -56,15 +60,19 @@ Range `chmin(v)` fails because $\min(a_i, v)$ is **nonlinear**: some elements in
 <summary><strong>Hint 2 — Key Simplification: When <em>does</em> <code>chmin(v)</code> act uniformly on a node?</strong></summary>
 
 There are two easy cases where a node $u$ covering $[l, r]$ does **not** need to recurse:
-1. **No element is affected:** If $v \ge \text{mx}_u$, then $\min(a_i, v) = a_i$ for all $i \in [l, r]$. Return immediately in $O(1)$.
-2. **Only the maximum elements are affected:** Suppose we also store the **strictly second-largest value** $\text{se}_u$ ($< \text{mx}_u$) and the count of maximums $\text{cnt}_u$. If $\text{se}_u < v < \text{mx}_u$, then **every** affected element has the exact same old value $\text{mx}_u$, and every other element is $\le \text{se}_u < v$ (unaffected)! Thus:
-   $$\text{sum}_u \leftarrow \text{sum}_u + \text{cnt}_u \cdot (v - \text{mx}_u), \qquad \text{mx}_u \leftarrow v$$
+1. **No element is affected:** If $v \ge \text{mx}_u$, then $`\min(a_i, v) = a_i`$ for all $i \in [l, r]$. Return immediately in $O(1)$.
+2. **Only the maximum elements are affected:** Suppose we also store the **strictly second-largest value** $\text{se}_u$ ($< \text{mx}_u$) and the count of maximums $\text{cnt}_u$. If $`\text{se}_u < v < \text{mx}_u`$, then **every** affected element has the exact same old value $\text{mx}_u$, and every other element is $\le \text{se}_u < v$ (unaffected)! Thus:
+
+   $$
+   \text{sum}_u \leftarrow \text{sum}_u + \text{cnt}_u \cdot (v - \text{mx}_u), \qquad \text{mx}_u \leftarrow v
+   $$
+
    We attach a lazy tag and stop in $O(1)$.
 
 </details>
 
 <details>
-<summary><strong>Hint 3 — The Leap of Faith: What if $v \le \text{se}_u$?</strong></summary>
+<summary><strong>Hint 3 — The Leap of Faith: What if <code>v &lt;= se_u</code>?</strong></summary>
 
 If $v \le \text{se}_u$, we simply **push down and brute-force recurse** into both children!  
 Why doesn't this degrade to $O(nm)$?  
@@ -75,7 +83,7 @@ Every time `chmin(v)` descends into a fully covered node where $v \le \text{se}_
 <details>
 <summary><strong>Hint 4 — Unifying with Historical Extrema (Ji Ruyi's Dual-Channel Insight)</strong></summary>
 
-Look closely at what happens when the tag condition $\text{se}_u < v < \text{mx}_u$ fires:  
+Look closely at what happens when the tag condition $`\text{se}_u < v < \text{mx}_u`$ fires:  
 `chmin(v)` simply adds the negative delta $\Delta = v - \text{mx}_u$ **exclusively to the maximum elements**, and adds $0$ to all non-maximum elements!  
 Therefore, if we split every node's elements into two channels—**maximum elements** and **non-maximum elements**—both `range_add` and `range_chmin` become **pure additive operations** on those two channels. That immediately unlocks historical maximum queries (`his_mx`) using standard prefix-maximum additive tags, with zero messy `chmin`-tag composition!
 
@@ -89,18 +97,32 @@ Therefore, if we split every node's elements into two channels—**maximum eleme
 
 ### 3.1 Canonical Node State & Three-Way Pruning
 
-For each node $u$ representing interval $[l, r]$, maintain the 4-tuple $(\text{mx}_u, \text{se}_u, \text{cnt}_u, \text{sum}_u)$ satisfying the **strict second-maximum invariant**:
-$$\text{se}_u = \max\bigl(\{-\infty\} \cup \{a_i \mid i \in [l, r],\ a_i < \text{mx}_u\}\bigr) < \text{mx}_u$$
+For each node $u$ representing interval $[l, r]$, maintain the 4-tuple $`(\text{mx}_u, \text{se}_u, \text{cnt}_u, \text{sum}_u)`$ satisfying the **strict second-maximum invariant**:
+
+$$
+\text{se}_u = \max\bigl(\{-\infty\} \cup \{a_i \mid i \in [l, r],\ a_i < \text{mx}_u\}\bigr) < \text{mx}_u
+$$
+
 In particular, $\text{se}_u = -\infty$ if and only if all elements in $[l, r]$ are equal.
 
 **Exact `pushup(u)` transition** from children $lc, rc$:
-$$\text{sum}_u = \text{sum}_{lc} + \text{sum}_{rc}$$
-$$(\text{mx}_u, \text{cnt}_u, \text{se}_u) = \begin{cases} (\text{mx}_{lc},\ \text{cnt}_{lc} + \text{cnt}_{rc},\ \max(\text{se}_{lc}, \text{se}_{rc})) & \text{if } \text{mx}_{lc} = \text{mx}_{rc}, \\ (\text{mx}_{lc},\ \text{cnt}_{lc},\ \max(\text{se}_{lc}, \text{mx}_{rc})) & \text{if } \text{mx}_{lc} > \text{mx}_{rc}, \\ (\text{mx}_{rc},\ \text{cnt}_{rc},\ \max(\text{mx}_{lc}, \text{se}_{rc})) & \text{if } \text{mx}_{lc} < \text{mx}_{rc}. \end{cases}$$
+
+$$
+\text{sum}_u = \text{sum}_{lc} + \text{sum}_{rc}
+$$
+
+$$
+(\text{mx}_u, \text{cnt}_u, \text{se}_u) = \begin{cases} (\text{mx}_{lc},\ \text{cnt}_{lc} + \text{cnt}_{rc},\ \max(\text{se}_{lc}, \text{se}_{rc})) & \text{if } \text{mx}_{lc} = \text{mx}_{rc}, \\ (\text{mx}_{lc},\ \text{cnt}_{lc},\ \max(\text{se}_{lc}, \text{mx}_{rc})) & \text{if } \text{mx}_{lc} > \text{mx}_{rc}, \\ (\text{mx}_{rc},\ \text{cnt}_{rc},\ \max(\text{mx}_{lc}, \text{se}_{rc})) & \text{if } \text{mx}_{lc} < \text{mx}_{rc}. \end{cases}
+$$
 
 **Three-Way Pruning for `chmin(L, R, v)` on node $u$:**
 1. **Break condition** ($[l, r] \cap [L, R] = \emptyset$ **or** $v \ge \text{mx}_u$): return immediately.
-2. **Tag condition** ($[l, r] \subseteq [L, R]$ **and** $\text{se}_u < v < \text{mx}_u$):
-   $$\text{sum}_u \leftarrow \text{sum}_u + \text{cnt}_u \cdot (v - \text{mx}_u), \qquad \text{mx}_u \leftarrow v$$
+2. **Tag condition** ($[l, r] \subseteq [L, R]$ **and** $`\text{se}_u < v < \text{mx}_u`$):
+
+   $$
+   \text{sum}_u \leftarrow \text{sum}_u + \text{cnt}_u \cdot (v - \text{mx}_u), \qquad \text{mx}_u \leftarrow v
+   $$
+
    Store/update lazy bound and return.
 3. **Descent condition** (otherwise, i.e., partial overlap or $v \le \text{se}_u$): `pushdown(u)`, recurse on $lc$ and $rc$, then `pushup(u)`.
 
@@ -111,10 +133,13 @@ $$(\text{mx}_u, \text{cnt}_u, \text{se}_u) = \begin{cases} (\text{mx}_{lc},\ \te
 *(Tag-Class Potential Proof — Ji Ruyi, 2016; OI Wiki §势能分析.)*
 
 **Definition (Effective Tag / 有效标记):**  
-Imagine every node $u$ stores its maximum value $t_u = \text{mx}_u$ as a virtual tag. Call node $u$'s tag **effective** if $u$ is the root or $\text{mx}_u < \text{mx}_{\text{parent}(u)}$. Equivalently, the set of nodes with the same maximum value forms a connected upper subtree, and each such **tag class (标记类)** has a unique highest node holding an effective tag.
+Imagine every node $u$ stores its maximum value $`t_u = \text{mx}_u`$ as a virtual tag. Call node $u$'s tag **effective** if $u$ is the root or $`\text{mx}_u < \text{mx}_{\text{parent}(u)}`$. Equivalently, the set of nodes with the same maximum value forms a connected upper subtree, and each such **tag class (标记类)** has a unique highest node holding an effective tag.
 
 Define the potential function:
-$$\Phi = \bigl|\{u \in T \mid u \text{ holds an effective tag}\}\bigr|$$
+
+$$
+\Phi = \bigl|\{u \in T \mid u \text{ holds an effective tag}\}\bigr|
+$$
 
 1. **Initial Potential:** Since the segment tree has $< 2n$ nodes, $\Phi_0 \le 2n = O(n)$ and $\Phi \ge 0$ always.
 2. **Potential Increase per Operation:**  
@@ -123,14 +148,17 @@ $$\Phi = \bigl|\{u \in T \mid u \text{ holds an effective tag}\}\bigr|$$
    - **Terminal interior nodes** (completely inside $[L, R]$ hitting break or tag condition): at most $O(\log n)$ children of boundary nodes plus children of descent nodes; hitting `tag_condition` sets $\text{mx}_u \leftarrow v$ without creating new distinct classes strictly inside $u$'s subtree.
 3. **Potential Decrease on Deep Descent (Key Lemma):**  
    Suppose a completely covered node $u \subseteq [L, R]$ hits the **descent condition** ($v \le \text{se}_u$).  
-   Because $\text{se}_u < \text{mx}_u$, the subtree rooted at $u$ contains at least two distinct tag classes whose values are $\ge v$: the class of $\text{mx}_u$ and at least one strictly smaller class (including $\text{se}_u$).  
+   Because $`\text{se}_u < \text{mx}_u`$, the subtree rooted at $u$ contains at least two distinct tag classes whose values are $\ge v$: the class of $\text{mx}_u$ and at least one strictly smaller class (including $\text{se}_u$).  
    After the recursive call on $u$ completes, **every** element in $u$'s subtree that was $\ge v$ becomes equal to $v$, so all tag classes in $u$'s subtree with value $\ge v$ merge into the single class of value $v$ rooted at $u$.  
    Hence, **every** deep descent node $u$ strictly destroys at least one effective tag inside its subtree ($\Delta \Phi \le -1$), paying $O(1)$ amortized work for the recursive visit and its immediate children.
 4. **Telescoping Sum:**  
    Total work over $m$ operations is:
-   $$T(n, m) = O(n) + \sum_{i=1}^m O(\log n) + \Phi_0 + \sum_{i=1}^m \Delta \Phi_{\text{boundary}} = O\bigl((n + m) \log n\bigr). \qquad \blacksquare$$
 
-*(By exact symmetry, combining `chmin` and `chmax` without range `add` maintains separate max-tag and min-tag potentials $\Phi_{\max} + \Phi_{\min}$ and remains $O((n + m) \log n)$.)*
+   $$
+   T(n, m) = O(n) + \sum_{i=1}^m O(\log n) + \Phi_0 + \sum_{i=1}^m \Delta \Phi_{\text{boundary}} = O\bigl((n + m) \log n\bigr). \qquad \blacksquare
+   $$
+
+*(By exact symmetry, combining `chmin` and `chmax` without range `add` maintains separate max-tag and min-tag potentials $`\Phi_{\max} + \Phi_{\min}`$ and remains $O((n + m) \log n)$.)*
 
 ---
 
@@ -143,18 +171,28 @@ When `range_add(L, R, d)` runs, a partially covered boundary node $u$ may get sp
 
 **Depth-Weighted Potential Function:**  
 Assign each node $u$ its depth $d(u) \in [1, \lceil \log_2 n \rceil + 1]$ (root at depth $1$), and define:
-$$\Phi = \sum_{u \text{ has effective tag}} d(u)$$
 
-1. **Initial Potential:** $\Phi_0 \le 2n \cdot (\log_2 n + 1) = O(n \log n)$ (in fact $O(n)$ tighter if measuring height, or $O(n \log n)$ for depth).
+$$
+\Phi = \sum_{u \text{ has effective tag}} d(u)
+$$
+
+1. **Initial Potential:** $`\Phi_0 \le 2n \cdot (\log_2 n + 1) = O(n \log n)`$ (in fact $O(n)$ tighter if measuring height, or $O(n \log n)$ for depth).
 2. **Effect of `range_add(L, R, d)`:**  
    An `add` operation visits at most $O(\log n)$ boundary nodes and $O(\log n)$ maximally covered interior nodes. Only these $O(\log n)$ nodes can gain a new effective tag relative to their parent. Each such node has depth $\le \log_2 n + 1$, so:
-   $$\Delta \Phi_{\text{add}} = O(\log n) \cdot O(\log n) = O(\log^2 n).$$
+
+   $$
+   \Delta \Phi_{\text{add}} = O(\log n) \cdot O(\log n) = O(\log^2 n).
+   $$
+
 3. **Effect of `range_chmin(L, R, v)`:**  
    - Boundary nodes again contribute at most $O(\log^2 n)$ to $\Phi$.
    - Whenever `chmin` performs a deep descent from an interior node $u$ (where $v \le \text{se}_u$) down to a set of destroyed effective tags $S_u$ inside $u$'s subtree, every node $w$ on the root-to-$t$ path inside $u$'s subtree is paid for because destroying an effective tag at node $t \in S_u$ releases $d(t)$ units of potential—which is strictly $\ge$ the number of edges on the path from $u$ down to $t$!
    - Formally, charge each deep-descent step at node $w$ to the deepest effective tag in $w$'s subtree that gets merged into $v$; each effective tag $t$ is charged at most once per ancestor on its root-to-$t$ path (at most $d(t)$ times) before being permanently destroyed.
 4. **Telescoping Sum:**  
-   $$T(n, m) = O(n \log n) + \sum_{i=1}^m O(\log^2 n) = O\bigl((n + m) \log^2 n\bigr). \qquad \blacksquare$$
+
+   $$
+   T(n, m) = O(n \log n) + \sum_{i=1}^m O(\log^2 n) = O\bigl((n + m) \log^2 n\bigr). \qquad \blacksquare
+   $$
 
 > **Open Tightness Remark (Ji Ruyi 2016 & CF Blog #57319):** Although the proven upper bound with range `add` is $O((n + m) \log^2 n)$, no worst-case input is known to achieve $\Omega(m \log^2 n)$, and empirical runtime tracks close to $O((n + m) \log n)$ in practice.
 
@@ -164,11 +202,11 @@ $$\Phi = \sum_{u \text{ has effective tag}} d(u)$$
 
 When a node maintains both maximum and minimum channels—`(mx1, mx2, cnt_mx)` and `(mn1, mn2, cnt_mn)`—the two channels are **not independent** when the node has $\le 2$ distinct values:
 
-| Distinct Values in $[l, r]$ | Structural Invariant | Required Action on `apply_chmin(v)` ($\text{mx}_2 < v < \text{mx}_1$) | Required Action on `apply_chmax(v)` ($\text{mn}_1 < v < \text{mn}_2$) |
+| Distinct Values in $[l, r]$ | Structural Invariant | Required Action on `apply_chmin(v)` ($`\text{mx}_2 < v < \text{mx}_1`$) | Required Action on `apply_chmax(v)` ($`\text{mn}_1 < v < \text{mn}_2`$) |
 | :---: | :--- | :--- | :--- |
-| **1 value** | $\text{mx}_1 = \text{mn}_1$, $\text{mx}_2 = -\infty$, $\text{mn}_2 = +\infty$ | Set `mx1 = v` **and** `mn1 = v` | Set `mn1 = v` **and** `mx1 = v` |
-| **2 values** | $\text{mx}_2 = \text{mn}_1 < \text{mx}_1 = \text{mn}_2$ | Set `mx1 = v` **and** `mn2 = v` | Set `mn1 = v` **and** `mx2 = v` |
-| **$\ge 3$ values** | $\text{mn}_1 < \text{mn}_2 \le \text{mx}_2 < \text{mx}_1$ | Set `mx1 = v` only | Set `mn1 = v` only |
+| **1 value** | $`\text{mx}_1 = \text{mn}_1`$, $\text{mx}_2 = -\infty$, $\text{mn}_2 = +\infty$ | Set `mx1 = v` **and** `mn1 = v` | Set `mn1 = v` **and** `mx1 = v` |
+| **2 values** | $`\text{mx}_2 = \text{mn}_1 < \text{mx}_1 = \text{mn}_2`$ | Set `mx1 = v` **and** `mn2 = v` | Set `mn1 = v` **and** `mx2 = v` |
+| **$\ge 3$ values** | $`\text{mn}_1 < \text{mn}_2 \le \text{mx}_2 < \text{mx}_1`$ | Set `mx1 = v` only | Set `mn1 = v` only |
 
 **Why skipping the 2-value cross-update causes `WRONG_ANSWER`:**  
 Suppose a node holds $\{3, 10\}$: `mx1 = 10, mx2 = 3, mn1 = 3, mn2 = 10`.  
@@ -179,41 +217,59 @@ Apply `chmin(7)`: the array becomes $\{3, 7\}$. If you update `mx1 = 7` but forg
 ### 3.5 Historical Extrema & Tag Lifespan (历史最值与标记的生存周期)
 
 #### A. Pure Range `add` + Historical Maximum (`his_mx`)
-Consider the sequence of additive tags $\delta_1, \delta_2, \dots, \delta_k$ accumulated on a node $u$ since its last `pushdown` (its **tag lifespan / 标记的生存周期**). Maintain:
-- `add` $= \sum_{i=1}^k \delta_i$ (current net delta)
-- `his_add` $= \max_{0 \le j \le k} \sum_{i=1}^j \delta_i \ge 0$ (maximum prefix sum of deltas during this lifespan)
+Consider the sequence of additive tags $`\delta_1, \delta_2, \dots, \delta_k`$ accumulated on a node $u$ since its last `pushdown` (its **tag lifespan / 标记的生存周期**). Maintain:
+- `add` $`= \sum_{i=1}^k \delta_i`$ (current net delta)
+- `his_add` $`= \max_{0 \le j \le k} \sum_{i=1}^j \delta_i \ge 0`$ (maximum prefix sum of deltas during this lifespan)
 
-When pushing parent tag $(\text{add}_p, \text{his\_add}_p)$ onto child $c$:
-$$\text{his\_mx}_c \leftarrow \max\bigl(\text{his\_mx}_c,\ \text{mx}_c + \text{his\_add}_p\bigr), \qquad \text{his\_add}_c \leftarrow \max\bigl(\text{his\_add}_c,\ \text{add}_c + \text{his\_add}_p\bigr)$$
-$$\text{mx}_c \leftarrow \text{mx}_c + \text{add}_p, \qquad \text{add}_c \leftarrow \text{add}_c + \text{add}_p$$
-**Proof of Correctness:** Any historical peak achieved by child $c$ either occurred before parent $p$'s tag arrived (captured by old $\text{his\_mx}_c$ / $\text{his\_add}_c$), or occurred at some prefix $j$ of parent $p$'s tag lifespan starting from $c$'s current state ($\text{mx}_c + \sum_{i=1}^j \delta_i$), whose maximum over $j$ is exactly $\text{mx}_c + \text{his\_add}_p$.
+When pushing parent tag $`(\text{add}_p, \text{his\_add}_p)`$ onto child $c$:
+
+$$
+\text{his\_mx}_c \leftarrow \max\bigl(\text{his\_mx}_c,\ \text{mx}_c + \text{his\_add}_p\bigr), \qquad \text{his\_add}_c \leftarrow \max\bigl(\text{his\_add}_c,\ \text{add}_c + \text{his\_add}_p\bigr)
+$$
+
+$$
+\text{mx}_c \leftarrow \text{mx}_c + \text{add}_p, \qquad \text{add}_c \leftarrow \text{add}_c + \text{add}_p
+$$
+
+**Proof of Correctness:** Any historical peak achieved by child $c$ either occurred before parent $p$'s tag arrived (captured by old $`\text{his\_mx}_c`$ / $`\text{his\_add}_c`$), or occurred at some prefix $j$ of parent $p$'s tag lifespan starting from $c$'s current state ($`\text{mx}_c + \sum_{i=1}^j \delta_i`$), whose maximum over $j$ is exactly $`\text{mx}_c + \text{his\_add}_p`$.
 
 #### B. Dual-Channel `add` + `chmin` + `his_mx` + `sum` (Luogu P6242)
-Partition every node's elements into **maximum elements** ($a_i = \text{mx}_u$) and **non-maximum elements** ($a_i < \text{mx}_u$), with 4 additive tags:
+Partition every node's elements into **maximum elements** ($`a_i = \text{mx}_u`$) and **non-maximum elements** ($`a_i < \text{mx}_u`$), with 4 additive tags:
 - `(add1, his_add1)`: current and historical-max additive tags for **maximum** elements.
 - `(add2, his_add2)`: current and historical-max additive tags for **non-maximum** elements.
 
 Operations reduce cleanly:
 - `range_add(d)` applies `(d, max(0, d), d, max(0, d))` to both channels.
-- `range_chmin(v)` (when $\text{se}_u < v < \text{mx}_u$) applies `(v - mx_u, 0, 0, 0)` (only the max channel changes, and $v - \text{mx}_u < 0$ so `his_add1` delta is $0$).
+- `range_chmin(v)` (when $`\text{se}_u < v < \text{mx}_u`$) applies `(v - mx_u, 0, 0, 0)` (only the max channel changes, and $v - \text{mx}_u < 0$ so `his_add1` delta is $0$).
 
 **Critical `pushdown(u)` Routing Rule:**  
-Before modifying either child, compute $M = \max(\text{mx}_{lc}, \text{mx}_{rc})$:
+Before modifying either child, compute $`M = \max(\text{mx}_{lc}, \text{mx}_{rc})`$:
 - If $\text{mx}_{lc} = M$: child $lc$ contains elements that were parent $u$'s maximum, so $lc$ receives `(u.add1, u.his_add1, u.add2, u.his_add2)`.
 - If $\text{mx}_{lc} < M$: **none** of $lc$'s elements were parent $u$'s maximum (every element in $lc$ belonged to $u$'s non-max channel!), so $lc$ receives `(u.add2, u.his_add2, u.add2, u.his_add2)` on **both** of its own channels!
 - Symmetrically for $rc$.
 
 #### C. Algebraic Unification via the $(\max, +)$ Semiring (UOJ #164, Luogu P4314)
 When supporting `range_add(d)`, `range_assign(v)`, `range_chmax(v)`, and `his_mx`, every operation is an affine transformation in the $(\max, +)$ semiring:
-$$f_{a, b}(x) = \max(x + a,\ b)$$
+
+$$
+f_{a, b}(x) = \max(x + a,\ b)
+$$
+
 - `add(d)` $\equiv (d, -\infty)$
 - `assign(v)` $\equiv (-\infty, v)$
 - `chmax(v)` $\equiv (0, v)$
 - Identity $\equiv (0, -\infty)$
 
 **Closed Composition & Historical Max:**
-$$(a_2, b_2) \circ (a_1, b_1) = \bigl(a_1 + a_2,\ \max(b_1 + a_2,\ b_2)\bigr)$$
-$$\max\bigl((a_1, b_1),\ (a_2, b_2)\bigr) = \bigl(\max(a_1, a_2),\ \max(b_1, b_2)\bigr)$$
+
+$$
+(a_2, b_2) \circ (a_1, b_1) = \bigl(a_1 + a_2,\ \max(b_1 + a_2,\ b_2)\bigr)
+$$
+
+$$
+\max\bigl((a_1, b_1),\ (a_2, b_2)\bigr) = \bigl(\max(a_1, a_2),\ \max(b_1, b_2)\bigr)
+$$
+
 Because composition distributes over pointwise $\max$, maintaining `(cur_a, cur_b)` and `(his_a, his_b)` handles arbitrary mixes of `add`, `assign`, `chmax`, and `his_mx` in $O(\log n)$ per operation without a single special case!
 
 ---
@@ -226,17 +282,17 @@ OI Wiki and Chinese OI literature unify several nonlinear range-update trees und
 
 | Variant | Canonical Benchmark | Break / Tag Condition | Potential Function $\Phi$ | Amortized Time |
 | :--- | :--- | :--- | :--- | :--- |
-| **Range Modulo** (`a[i] %= x`) + Point Update | CF `438D` *(already solved by you!)* | Break if `mx < x` | $\sum_i \lfloor \log_2 a_i \rfloor$ (each effective mod halves $a_i$) | $O((n + q) \log n \log V)$ |
-| **Range Fixed-Point** ($\lfloor\sqrt{a_i}\rfloor$, $d(a_i)$, digit sum) | CF `920F`, CF `1791F`, SP `GSS4` | Break if `mx <= fixed_pt` (`1`, `2`, `9`) | $\sum_i \text{steps}(a_i)$ ($O(\log\log V)$ or $O(1)$ per element) | $O((n \log\log V + q) \log n)$ |
-| **Range Sqrt / Floor-Div + Range Add** | UOJ `#228`, LOJ `#6029` | Tag as range `add(f(mx) - mx)` if `mx - f(mx) == mn - f(mn)` | $\sum_u \log(\text{mx}_u - \text{mn}_u + 1)$ | $O((n + q) \log n \log V)$ |
-| **Range Bitwise AND / OR + Range Add / Sum** | OI Wiki §位运算 | For `&= x`: tag as `add` if `((or_v ^ and_v) & ~x) == 0` | $\sum_u \text{popcount}(\text{or\_v}_u \oplus \text{and\_v}_u)$ | $O((n + q) \log n \log V)$ |
+| **Range Modulo** (`a[i] %= x`) + Point Update | CF `438D` *(already solved by you!)* | Break if `mx < x` | $`\sum_i \lfloor \log_2 a_i \rfloor`$ (each effective mod halves $a_i$) | $O((n + q) \log n \log V)$ |
+| **Range Fixed-Point** ($\lfloor\sqrt{a_i}\rfloor$, $d(a_i)$, digit sum) | CF `920F`, CF `1791F`, SP `GSS4` | Break if `mx <= fixed_pt` (`1`, `2`, `9`) | $`\sum_i \text{steps}(a_i)`$ ($O(\log\log V)$ or $O(1)$ per element) | $O((n \log\log V + q) \log n)$ |
+| **Range Sqrt / Floor-Div + Range Add** | UOJ `#228`, LOJ `#6029` | Tag as range `add(f(mx) - mx)` if `mx - f(mx) == mn - f(mn)` | $`\sum_u \log(\text{mx}_u - \text{mn}_u + 1)`$ | $O((n + q) \log n \log V)$ |
+| **Range Bitwise AND / OR + Range Add / Sum** | OI Wiki §位运算 | For `&= x`: tag as `add` if `((or_v ^ and_v) & ~x) == 0` | $`\sum_u \text{popcount}(\text{or\_v}_u \oplus \text{and\_v}_u)`$ | $O((n + q) \log n \log V)$ |
 | **Monochromatic Interval Color Update** | CF `444C`, CF `1638E` | Tag if `color != -1` (uniform color in node) | Number of maximal monochromatic runs ($\le n$) | $O((n + q) \log n)$ |
 
 **Why `mx - floor(mx / d) == mn - floor(mn / d)` works (LOJ #6029 / UOJ #228):**  
-Since $g(x) = x - \lfloor x / d \rfloor$ (and $x - \lfloor\sqrt{x}\rfloor$) is monotonically non-decreasing in $x$, equality at the endpoints $\text{mn}_u$ and $\text{mx}_u$ forces $g(a_i)$ to be **constant** for every $a_i \in [\text{mn}_u, \text{mx}_u]$. Thus the nonlinear operation collapses into a uniform range subtraction!
+Since $g(x) = x - \lfloor x / d \rfloor$ (and $x - \lfloor\sqrt{x}\rfloor$) is monotonically non-decreasing in $x$, equality at the endpoints $\text{mn}_u$ and $\text{mx}_u$ forces $g(a_i)$ to be **constant** for every $`a_i \in [\text{mn}_u, \text{mx}_u]`$. Thus the nonlinear operation collapses into a uniform range subtraction!
 
 ### 4.2 Historical Version Sum (区间历史版本和)
-If each update increments a global clock $t$ and queries ask for $\sum_{k=1}^t \sum_{i=L}^R a_i^{(k)}$ (as in **CF `1824D`** and related to **`997E`** which you already solved):
+If each update increments a global clock $t$ and queries ask for $`\sum_{k=1}^t \sum_{i=L}^R a_i^{(k)}`$ (as in **CF `1824D`** and related to **`997E`** which you already solved):
 - Represent each node's state as vector $(\text{sum}, \text{his\_sum}, \text{len})^T$.
 - Adding $d$ to the interval and advancing time by $1$ tick is a $3 \times 3$ upper-triangular matrix multiplication (or equivalently 4 scalar tags: `add`, `his_add`, `tick`, `his_sum_tag`), avoiding full $3 \times 3$ loops for a $4\times$ constant-factor speedup.
 - Combined with `chmin`, apply the exact same dual-channel (`mx` vs `non-mx`) decomposition.
@@ -627,7 +683,7 @@ All **11 Codeforces problems** below have been verified against `solved_problem_
 | **[793F](https://codeforces.com/problemset/problem/793/F)** — *Julia the snail* | 3000 | Offline right-endpoint sweep + conditional `chmax` Beats | Sweep right endpoints $r$ from $1$ to $n$: each rope $(l, r)$ updates all starting positions $i \le l$ whose current reachable height $\ge l$ to $r$, which is a conditional `chmax` on a Beats tree. |
 | **[679E](https://codeforces.com/problemset/problem/679/E)** — *Bear and Bad Powers of 42* | 3100 | Potential segment tree tracking distance to next power of 42 (`min_dist`) | Store each node's minimum distance to the next power of $42$; recurse only when `min_dist < 0` or a node is uniform, and repeat the add while `min_dist == 0`. |
 | **[1572F](https://codeforces.com/problemset/problem/1572/F)** — *Stations* | 3100 | Segment Tree Beats `chmin` coupled with a secondary range-add/sum tree | Use Beats to maintain each station's broadcast reach $c_i$ under prefix `chmin`; whenever `apply_chmin` shifts `cnt` maximums from `mx` to `v`, subtract `cnt` from range $(v, \text{mx}]$ in a second Fenwick/segment tree. |
-| **[1824D](https://codeforces.com/problemset/problem/1824/D)** — *LuoTianyi and the Function* | 3100 | Offline sweep + historical version sum segment tree | Sweep the right endpoint $r$, update last-occurrence intervals via monotone stack (range assign/add), and answer $[l_1, l_2] \times [r_1, r_2]$ queries using historical version sums. |
+| **[1824D](https://codeforces.com/problemset/problem/1824/D)** — *LuoTianyi and the Function* | 3100 | Offline sweep + historical version sum segment tree | Sweep the right endpoint $r$, update last-occurrence intervals via monotone stack (range assign/add), and answer $`[l_1, l_2] \times [r_1, r_2]`$ queries using historical version sums. |
 | **[1290E](https://codeforces.com/problemset/problem/1290/E)** — *Cartesian Tree* | 3300 | Classic Olympiad Segment Tree Beats (`chmin` + `add` on Cartesian bounds) | Insert values $1 \dots n$ incrementally into a Fenwick-indexed active set; each insertion shifts right-bounds by $+1$ and applies a prefix `chmin` (and symmetric suffix `chmax` for left-bounds). |
 
 > **Recommended Non-CF Template Verifiers (Zero-Friction Stress Benchmarks):**

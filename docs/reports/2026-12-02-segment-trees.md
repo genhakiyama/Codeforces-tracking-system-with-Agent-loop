@@ -2,15 +2,15 @@
 
 - **Generated (UTC):** 2026-12-02
 - **Target Account:** `Raiden_Shougun` (Rating **1764**, Expert; Target Practice Band **1800–2000**; Preferred Language **C++23 (GCC 14-64, msys2)**)
-- **Research Notes:** [segment-trees.md](file:///Users/maytinhcuanguyen/Documents/Codefores-SuggestedAlgorithmSystem/docs/research/segment-trees.md)
-- **Profile Snapshot:** [cf_profile.md](file:///Users/maytinhcuanguyen/Documents/Codefores-SuggestedAlgorithmSystem/data/cf_profile.md)
+- **Research Notes:** [segment-trees.md](../research/segment-trees.md)
+- **Profile Snapshot:** `data/cf_profile.md`
 
 ---
 
 ## 1. Executive Context & Personalization
 
 ### 1.1 Why Segment Trees Are Priority #1 for `Raiden_Shougun`
-Your profile snapshot ([cf_profile.md](file:///Users/maytinhcuanguyen/Documents/Codefores-SuggestedAlgorithmSystem/data/cf_profile.md)) shows rapid upward momentum—five consecutive positive contests from 1240 to **1764 (Expert)**, capped by rank 154 in Codeforces Round 1137 (Div. 2). Crossing into **Candidate Master (1900+)** requires turning 1800–2000 Div. 2 D/E data-structure problems into reliable, one-shot ACs.
+Your profile snapshot (`data/cf_profile.md`) shows rapid upward momentum—five consecutive positive contests from 1240 to **1764 (Expert)**, capped by rank 154 in Codeforces Round 1137 (Div. 2). Crossing into **Candidate Master (1900+)** requires turning 1800–2000 Div. 2 D/E data-structure problems into reliable, one-shot ACs.
 
 In `Weak / Under-Practiced Core Tags`, **`segment trees` ranks #1 (`solved=0`)** because Codeforces groups segment-tree problems under the broader `data structures` tag (where you have 14 solves). Notably, your solved history already includes three high-difficulty segment-tree problems: `438D` (2300, potential-pruned range modulo), `526F` (3000, range-add + min-count), and `997E` (3000, historical min-count sum). This reveals an important asymmetry:
 - **Strength:** Strong mathematical and algorithmic maturity (29 `greedy`, 25 `math`, 18 `constructive algorithms`, plus 2300–3000 peak solves).
@@ -34,15 +34,23 @@ Before reaching for a segment tree template, decompose any range-query problem t
    - **Deferred-Update Question (Endomorphism / Lazy Tag):** *If I apply an operation to every element in $[l, r]$, can I update the node's summary in $O(1)$ and compose two pending operations into a single tag?*
 
 ### Hint-First Walkthrough: Affine Range Updates + Range Sum (Luogu P3373)
-Suppose an array $a[1 \dots n]$ must support range multiply ($a_i \leftarrow a_i \cdot c$), range add ($a_i \leftarrow a_i + d$), and range sum $\sum_{i=L}^R a_i \pmod p$.
+Suppose an array $a[1 \dots n]$ must support range multiply ($`a_i \leftarrow a_i \cdot c`$), range add ($`a_i \leftarrow a_i + d`$), and range sum $`\sum_{i=L}^R a_i \pmod p`$.
 
 - **Hint 1 (Naive bottleneck):** A single tag cannot represent both operations if they interleave: multiplying after adding scales the pending addition, while adding after multiplying does not scale the multiplier.
 - **Hint 2 (Unify both operations into one family):** Both $x \mapsto cx$ and $x \mapsto x + d$ are special cases of the affine map $f_{a,b}(x) = ax + b$: multiply is $(c, 0)$, add is $(1, d)$, and identity is $(1, 0)$.
-- **Hint 3 (Check closure under composition):** Applying a newer parent tag $(a_p, b_p)$ on top of an older child tag $(a_c, b_c)$ yields:
-  $$a_p(a_c x + b_c) + b_p = (a_p a_c)x + (a_p b_c + b_p)$$
+- **Hint 3 (Check closure under composition):** Applying a newer parent tag $`(a_p, b_p)`$ on top of an older child tag $`(a_c, b_c)`$ yields:
+
+  $$
+  a_p(a_c x + b_c) + b_p = (a_p a_c)x + (a_p b_c + b_p)
+  $$
+
   Because the result is still affine ("**multiply first, then add / 先乘后加**"), the family is closed under composition with zero division required.
 - **Hint 4 (Check summary update):** For an interval of length $\ell$ with current sum $S$:
-  $$\sum_{i=1}^{\ell} (a x_i + b) = a S + \ell b$$
+
+  $$
+  \sum_{i=1}^{\ell} (a x_i + b) = a S + \ell b
+  $$
+
   Thus both node updates and tag compositions run in $O(1)$, yielding $O(\log n)$ per operation.
 
 ---
@@ -55,8 +63,8 @@ Let $T$ be the segment tree over $[1, n]$, where each internal node covering $[l
 **Theorem 1 (Query Complexity — OI Wiki `ds/seg/`).** *Any range query $[L, R] \subseteq [1, n]$ visits at most $4\lceil \log_2 n \rceil$ nodes.*
 
 **Proof.** Classify every visited node $u$ at depth $d$ into:
-- **Boundary (partially overlapping) nodes:** $[l_u, r_u] \not\subseteq [L, R]$ and $[l_u, r_u] \cap [L, R] \neq \emptyset$. Such a node must contain either $L$ or $R$ (or both) strictly inside or on its boundary without being wholly contained in $[L, R]$. Since intervals at depth $d$ are pairwise disjoint, at most **2** nodes at depth $d$ can be boundary nodes (one straddling $L$, one straddling $R$).
-- **Fully covered (terminal) nodes:** $[l_u, r_u] \subseteq [L, R]$. A terminal node is visited only as a child of a boundary node at depth $d - 1$, and recursion stops immediately at $u$.
+- **Boundary (partially overlapping) nodes:** $`[l_u, r_u] \not\subseteq [L, R]`$ and $`[l_u, r_u] \cap [L, R] \neq \emptyset`$. Such a node must contain either $L$ or $R$ (or both) strictly inside or on its boundary without being wholly contained in $[L, R]$. Since intervals at depth $d$ are pairwise disjoint, at most **2** nodes at depth $d$ can be boundary nodes (one straddling $L$, one straddling $R$).
+- **Fully covered (terminal) nodes:** $`[l_u, r_u] \subseteq [L, R]`$. A terminal node is visited only as a child of a boundary node at depth $d - 1$, and recursion stops immediately at $u$.
 
 At each depth $d$, at most 2 boundary nodes expand into at most 4 children at depth $d + 1$, of which at most 2 remain boundary nodes and at most 2 terminate. Because tree height is at most $\lceil \log_2 n \rceil + 1$, the total number of visited nodes is bounded by $4\lceil \log_2 n \rceil = O(\log n)$. $\blacksquare$
 
@@ -64,7 +72,11 @@ At each depth $d$, at most 2 boundary nodes expand into at most 4 children at de
 **Theorem 2 ($4n$ Array Bound — OI Wiki `ds/seg/`).** *Under 1-indexed binary heap numbering (`lc = 2p`, `rc = 2p + 1`), every node index in a segment tree over $n \ge 1$ elements is strictly less than $4n$.*
 
 **Proof.** The tree has height $h = \lceil \log_2 n \rceil + 1$ (root at depth $1$, deepest leaves at depth $h$). In the worst case, a leaf resides at the rightmost position of level $h$, giving the maximum possible node index of a full binary tree of height $h$:
-$$\max(\text{idx}) \le 2^h - 1 = 2^{\lceil \log_2 n \rceil + 1} - 1 < 2^{(\log_2 n + 1) + 1} - 1 = 2^{\log_2 n + 2} - 1 = 4n - 1 < 4n$$
+
+$$
+\max(\text{idx}) \le 2^h - 1 = 2^{\lceil \log_2 n \rceil + 1} - 1 < 2^{(\log_2 n + 1) + 1} - 1 = 2^{\log_2 n + 2} - 1 = 4n - 1 < 4n
+$$
+
 The bound is asymptotically tight when $n = 2^k + 1$ (e.g., $n = 5 \implies h = 4$, max index $13 < 20$, and as $k \to \infty$, $\max(\text{idx}) / n \to 4$). Allocating `4 * n` entries is therefore both necessary and sufficient for all $n \ge 1$. $\blacksquare$
 
 ### 3.3 Algebraic Formulation: Monoids & Endomorphism Actions
@@ -78,10 +90,10 @@ Following OI Wiki (`ds/seg/`) and modern algebraic formulations:
   2. *Closure under composition:* For all $f, g \in F$, $g \circ f \in F$ where $(g \circ f)(x) = g(f(x))$.
   3. *Identity tag:* $\mathrm{id}(x) = x$.
 
-**Invariant of Lazy Propagation:** At every moment, the true summary of any leaf $i$ equals $(f_{u_1} \circ f_{u_2} \circ \dots \circ f_{u_k})(s_i)$, where $u_1, \dots, u_k$ are the ancestors of $i$ from root to leaf. Pushing down a node $u$ replaces $(f_u, f_c, s_c)$ with $(\mathrm{id}, f_u \circ f_c, f_u(s_c))$ for each child $c$, preserving the invariant for every leaf in $u$'s subtree.
+**Invariant of Lazy Propagation:** At every moment, the true summary of any leaf $i$ equals $`(f_{u_1} \circ f_{u_2} \circ \dots \circ f_{u_k})(s_i)`$, where $`u_1, \dots, u_k`$ are the ancestors of $i$ from root to leaf. Pushing down a node $u$ replaces $`(f_u, f_c, s_c)`$ with $`(\mathrm{id}, f_u \circ f_c, f_u(s_c))`$ for each child $c$, preserving the invariant for every leaf in $u$'s subtree.
 
 ### 3.4 Potential Analysis of Segment Tree Beats (Ji Ruyi, 2016)
-In *《区间最值操作与历史最值问题》* (IOI 2016 China National Team Paper; OI Wiki `ds/seg-beats/`), **Ji Ruyi (吉如一)** analyzed range `chmin` ($a_i \leftarrow \min(a_i, v)$) combined with range sum queries.
+In *《区间最值操作与历史最值问题》* (IOI 2016 China National Team Paper; OI Wiki `ds/seg-beats/`), **Ji Ruyi (吉如一)** analyzed range `chmin` ($`a_i \leftarrow \min(a_i, v)`$) combined with range sum queries.
 
 Each node stores `(mx, se, cnt, sum)`: the maximum value `mx`, the **strictly** second-largest value `se` ($-\infty$ if all elements in the node are equal), the multiplicity `cnt` of `mx`, and the interval `sum`. Updating a fully covered node with `chmin(v)` follows a three-way pruning rule:
 1. **$v \ge \text{mx}$:** No element changes; return immediately.
@@ -90,7 +102,7 @@ Each node stores `(mx, se, cnt, sum)`: the maximum value `mx`, the **strictly** 
 
 **Theorem 3 (Pure `chmin` + Range Sum — Ji Ruyi, 2016).** *$m$ range `chmin` updates and range sum queries on an array of size $n$ run in amortized $O((n + m)\log n)$ time.*
 
-**Proof Sketch (Tag-Class Potential).** Assign every node $u$ a virtual tag $t_u = \text{mx}_u$ if $u$ is the root or $\text{mx}_u < \text{mx}_{\text{parent}(u)}$ (representing a distinct maximum-value class). Define the potential $\Phi$ as the total number of nodes holding a virtual tag. Initially, $\Phi \le 2n$.
+**Proof Sketch (Tag-Class Potential).** Assign every node $u$ a virtual tag $`t_u = \text{mx}_u`$ if $u$ is the root or $`\text{mx}_u < \text{mx}_{\text{parent}(u)}`$ (representing a distinct maximum-value class). Define the potential $\Phi$ as the total number of nodes holding a virtual tag. Initially, $\Phi \le 2n$.
 - Each `chmin` visits $O(\log n)$ boundary nodes, creating at most $O(\log n)$ new virtual tags (increasing $\Phi$ by $O(\log n)$).
 - Whenever recursion enters Case 3 ($v \le \text{se}_u$) at a node $u$, the subtree of $u$ contains at least two distinct virtual tag values ($\text{mx}_u$ and $\text{se}_u$, both $\ge v$). After the recursive call completes, all elements $\ge v$ in $u$'s subtree are clamped to $v$, collapsing all those distinct tag values into a single class at $u$ and strictly decreasing $\Phi$ by at least $1$.
 - Hence the total number of Case 3 recursive steps across all $m$ operations is bounded by $O((n + m)\log n)$. $\blacksquare$
@@ -98,15 +110,26 @@ Each node stores `(mx, se, cnt, sum)`: the maximum value `mx`, the **strictly** 
 **Theorem 4 (`chmin` + Range Addition — Ji Ruyi, 2016).** *When range addition (`add`) is combined with `chmin`, the amortized complexity is $O((n + m)\log^2 n)$.*
 
 **Proof Sketch (Depth-Weighted Potential).** Range addition can invalidate the virtual-tag structure along $O(\log n)$ boundary nodes by pushing tags downward. Replace $\Phi$ with the **depth-weighted potential**:
-$$\Phi = \sum_{u \text{ has virtual tag}} \text{depth}(u)$$
+
+$$
+\Phi = \sum_{u \text{ has virtual tag}} \text{depth}(u)
+$$
+
 Initially $\Phi = O(n \log n)$. Each range `add` modifies at most $O(\log n)$ boundary nodes, each of depth $\le \log n$, increasing $\Phi$ by at most $O(\log^2 n)$. Each Case 3 recursion destroys at least one tag of depth $\ge 1$, paying $O(1)$ per unit decrease of $\Phi$. Thus total work is $O((n + m)\log^2 n)$. $\blacksquare$
 
 ### 3.5 Historical Extrema & Tag Lifespan (Ji Ruyi, 2016)
-To answer historical maximum queries ($\max_{t \le \text{now}} a_i^{(t)}$) under range addition, Ji Ruyi formalized **tag lifespan (标记的生存周期)**: between two consecutive `pushdown`s of node $u$, the incoming additive updates $\delta_1, \dots, \delta_k$ produce a current cumulative tag $\text{add}_u = \sum_{i=1}^k \delta_i$ and a **historical peak prefix** $\text{his\_add}_u = \max_{0 \le j \le k} \sum_{i=1}^j \delta_i \ge 0$.
+To answer historical maximum queries ($`\max_{t \le \text{now}} a_i^{(t)}`$) under range addition, Ji Ruyi formalized **tag lifespan (标记的生存周期)**: between two consecutive `pushdown`s of node $u$, the incoming additive updates $`\delta_1, \dots, \delta_k`$ produce a current cumulative tag $`\text{add}_u = \sum_{i=1}^k \delta_i`$ and a **historical peak prefix** $`\text{his\_add}_u = \max_{0 \le j \le k} \sum_{i=1}^j \delta_i \ge 0`$.
 
-When pushing parent $p$'s tag $(\text{add}_p, \text{his\_add}_p)$ onto child $c$'s tag $(\text{add}_c, \text{his\_add}_c)$, any prefix of $p$'s lifespan appended after $c$'s current state reaches $\text{add}_c + \text{his\_add}_p$:
-$$\text{his\_mx}_c \leftarrow \max(\text{his\_mx}_c,\ \text{mx}_c + \text{his\_add}_p), \qquad \text{his\_add}_c \leftarrow \max(\text{his\_add}_c,\ \text{add}_c + \text{his\_add}_p)$$
-$$\text{mx}_c \leftarrow \text{mx}_c + \text{add}_p, \qquad \text{add}_c \leftarrow \text{add}_c + \text{add}_p$$
+When pushing parent $p$'s tag $`(\text{add}_p, \text{his\_add}_p)`$ onto child $c$'s tag $`(\text{add}_c, \text{his\_add}_c)`$, any prefix of $p$'s lifespan appended after $c$'s current state reaches $`\text{add}_c + \text{his\_add}_p`$:
+
+$$
+\text{his\_mx}_c \leftarrow \max(\text{his\_mx}_c,\ \text{mx}_c + \text{his\_add}_p), \qquad \text{his\_add}_c \leftarrow \max(\text{his\_add}_c,\ \text{add}_c + \text{his\_add}_p)
+$$
+
+$$
+\text{mx}_c \leftarrow \text{mx}_c + \text{add}_p, \qquad \text{add}_c \leftarrow \text{add}_c + \text{add}_p
+$$
+
 When combined with `chmin` (as in Luogu P6242), partition elements inside each node into **maximum elements** and **non-maximum elements**, maintaining dual-channel tags `(add1, his_add1)` for maximums and `(add2, his_add2)` for non-maximums; a `chmin` in Case 2 simply shifts `add1` by $v - \text{mx}$ while leaving `add2` untouched.
 
 ### 3.6 Amortized Complexity of Segment Tree Merging (Ren Xuandi, 2018)
@@ -131,7 +154,7 @@ In *《解决树上连通块问题的一些技巧和工具》* (IOI 2018 China N
 | **Merge & Split (合并/分裂)** | $O(N \log V)$ total / $O(\log V)$ split | $O(N \log V)$ | Node-destruction potential for tree DP merging; detached-prefix splitting | Ren Xuandi (2018), OI Wiki `ds/seg-merge-split/` |
 | **Li Chao Tree (李超线段树)** | $O(\log V)$ line / $O(\log^2 V)$ seg | $4V$ or $O(M\log V)$ | Permanent tag storing dominant line at midpoint $m$; push losing line into 1 half | OI Wiki `ds/li-chao-tree/` |
 | **Graph Construction (优化建图)** | $O(\log n)$ edges/op | $O(n + m\log n)$ edges | Out-tree (parent $\to$ child, wt 0) + In-tree (child $\to$ parent, wt 0) sharing leaves | OI Wiki `ds/seg/` |
-| **Offline D&C (线段树分治)** | $O(Q \log Q \cdot T_{\text{op}})$ | $O(Q \log Q)$ | Attach object lifetime $[t_l, t_r]$ to time-tree nodes; DFS with rollback DSU/basis | OI Wiki `misc/seg-offline/` |
+| **Offline D&C (线段树分治)** | $O(Q \log Q \cdot T_{\text{op}})$ | $O(Q \log Q)$ | Attach object lifetime $`[t_l, t_r]`$ to time-tree nodes; DFS with rollback DSU/basis | OI Wiki `misc/seg-offline/` |
 | **Nested Trees (树套树)** | $O(\log^2 n)$ | $O(n \log^2 n)$ | Outer Fenwick/SegTree + inner dynamic SegTree/BST for 2D / dynamic $k$-th | OI Wiki `ds/treetree/seg-seg/` |
 | **Scanline / Coverage Tree** | $O(\log V)$ | $4V$ | Non-pushdown `cover_cnt` + `covered_len` (updates come in matched `+1/-1` pairs) | Xue Mao (2004), Lin Tao (2004) |
 

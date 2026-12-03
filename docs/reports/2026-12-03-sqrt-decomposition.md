@@ -2,7 +2,7 @@
 
 > **Prepared for:** `Raiden_Shougun` (Expert, Rating `1764`, Target Band `1800–2000`, Preferred Language `C++23`)  
 > **Date:** 2026-12-03  
-> **Primary Research Notes:** [sqrt-decomposition.md](file:///Users/maytinhcuanguyen/Documents/Codefores-SuggestedAlgorithmSystem/docs/research/sqrt-decomposition.md)
+> **Primary Research Notes:** [sqrt-decomposition.md](../research/sqrt-decomposition.md)
 
 ---
 
@@ -37,7 +37,7 @@ Rather than treating "sqrt decomposition" as a single data structure, think of i
 - **Hint 3 (Balancing):** Partition $a$ into chunks of size $B$.
   - **Full chunks (整块):** At most $n/B$ of them. Update in $O(1)$ (`lazy[b] += v`); query in $O(\log B)$ via binary search on the sorted copy.
   - **Partial chunks (散块):** At most $2$ boundary chunks (left and right). Update brute-force and re-sort in $O(B)$ (using a two-way merge of updated vs. untouched elements!); query brute-force in $O(B)$.
-- **Mechanism:** Balancing $O(B)$ against $O(\frac{n}{B}\log B)$ yields $B^* = \Theta(\sqrt{n \log n})$ and **$O(\sqrt{n \log n})$** per operation—no balanced BSTs, ~50 lines of code.
+- **Mechanism:** Balancing $O(B)$ against $O(\frac{n}{B}\log B)$ yields $B^* = \Theta(\sqrt{n \log n})$ and $O(\sqrt{n \log n})$ per operation—no balanced BSTs, ~50 lines of code.
 
 ### Scenario B: Dynamic Modulo Sum (Heavy-Light Threshold / 根号分治)
 *Problem (CF 1207F):* Maintain an array $a[1 \dots 5 \cdot 10^5]$ initialized to $0$ under:
@@ -49,18 +49,18 @@ Rather than treating "sqrt decomposition" as a single data structure, think of i
   - If $x$ is **small** (say $x = 3$), direct iteration touches $n/3$ elements (TLE!). *However*, how many distinct small moduli $x \le B$ exist? Only $B$ of them!
 - **Hint 2 (Threshold Split):** Fix a threshold $B$.
   - Maintain a small 2D table `ans[m][r]` for all $1 \le m \le B$ and $0 \le r < m$. On point update `a[x] += y`, loop $m = 1 \dots B$ and update `ans[m][x % m] += y` in $O(B)$.
-  - On query `(x, y)`: if $x \le B$, return `ans[x][y]` in **$O(1)$**; if $x > B$, sum $a[i]$ for $i = y, y+x, y+2x, \dots \le n$ in **$O(n / B)$**.
+  - On query `(x, y)`: if $x \le B$, return `ans[x][y]` in $O(1)$; if $x > B$, sum $a[i]$ for $i = y, y+x, y+2x, \dots \le n$ in $O(n / B)$.
 - **Mechanism:** Setting $B = \sqrt{n} \approx 707$ balances $O(B)$ updates and $O(n/B)$ queries into **$O(\sqrt{n})$ per operation** with $O(B^2) = O(n)$ memory.
 
 ### Scenario C: Offline Range Queries via Two Pointers (Mo's Algorithm / 莫队)
-*Problem:* Given a static array $a[1 \dots n]$ and $m$ offline range queries $[l_i, r_i]$, suppose you can update your current answer when extending or shrinking the window $[L, R]$ by 1 index in $O(1)$ time (e.g., maintaining $\sum c_v^2 \cdot v$ in CF 86D).
+*Problem:* Given a static array $a[1 \dots n]$ and $m$ offline range queries $`[l_i, r_i]`$, suppose you can update your current answer when extending or shrinking the window $[L, R]$ by 1 index in $O(1)$ time (e.g., maintaining $\sum c_v^2 \cdot v$ in CF 86D).
 
-- **Hint 1 (Obstacle):** Sorting queries by $(l_i, r_i)$ keeps $L$ moving right in $O(n)$ total, *but* $R$ can ping-pong between $1$ and $n$ on every query, costing $O(nm)$.
+- **Hint 1 (Obstacle):** Sorting queries by $`(l_i, r_i)`$ keeps $L$ moving right in $O(n)$ total, *but* $R$ can ping-pong between $1$ and $n$ on every query, costing $O(nm)$.
 - **Hint 2 (Key Observation):** We don't need $L$ to move strictly monotonically—we only need $L$ to stay *within a small leash* of width $B$ while $R$ sweeps monotonically!
-- **Hint 3 (Balancing):** Snap $l_i$ into blocks of width $B$ and sort queries by $(\lfloor l_i / B \rfloor,\ r_i)$.
+- **Hint 3 (Balancing):** Snap $l_i$ into blocks of width $B$ and sort queries by $`(\lfloor l_i / B \rfloor,\ r_i)`$.
   - Inside each $L$-block, $R$ only moves right: $\le n$ total moves per block $\implies \le \frac{n^2}{B}$ total $R$-moves across all $\lceil n/B \rceil$ blocks.
   - Between consecutive queries, $L$ moves by at most $B$ inside a block (and $\le 2B$ when crossing a block boundary) $\implies O(mB)$ total $L$-moves.
-- **Mechanism:** Balancing $\frac{n^2}{B}$ and $mB$ gives **$B^* = \frac{n}{\sqrt{m}}$** and **$O(n\sqrt{m})$** total pointer moves!
+- **Mechanism:** Balancing $\frac{n^2}{B}$ and $mB$ gives $B^* = \frac{n}{\sqrt{m}}$ and $O(n\sqrt{m})$ total pointer moves!
 
 ---
 
@@ -69,7 +69,10 @@ Rather than treating "sqrt decomposition" as a single data structure, think of i
 ### 3.1 Canonical Block Partitioning & Non-Standard Block Sizes (OI Wiki + 徐明宽 2017)
 
 Let $a[0 \dots n-1]$ be partitioned into $K = \lceil n / B \rceil$ blocks indexed $0 \dots K-1$, where:
-$$\text{bel}[i] = \lfloor i / B \rfloor, \qquad L_b = b \cdot B, \qquad R_b = \min(n - 1,\ (b + 1) B - 1).$$
+
+$$
+\text{bel}[i] = \lfloor i / B \rfloor, \qquad L_b = b \cdot B, \qquad R_b = \min(n - 1,\ (b + 1) B - 1).
+$$
 
 Any query/update interval $[l, r]$ satisfies one of two mutually exclusive cases:
 1. **Same-block case ($\text{bel}[l] = \text{bel}[r]$):** Contains $r - l + 1 \le B$ elements, handled in one contiguous pass.
@@ -80,18 +83,26 @@ Any query/update interval $[l, r]$ satisfies one of two mutually exclusive cases
 
 #### Theorem 3.1 (AM-GM & Generalized Non-Standard Block Sizing — 徐明宽, CTSC 2017)
 In 《非常规大小分块算法初探》, Xu Mingkuan (2017) proves that fixing $B = \sqrt{n}$ is frequently suboptimal when partial-block and full-block costs have asymmetric complexity or exponents. For a general cost function:
-$$T(B) = A \cdot B^\alpha + C \cdot \left(\frac{n}{B}\right)^\beta \qquad (A, C, \alpha, \beta > 0),$$
+
+$$
+T(B) = A \cdot B^\alpha + C \cdot \left(\frac{n}{B}\right)^\beta \qquad (A, C, \alpha, \beta > 0),
+$$
+
 setting $\frac{dT}{dB} = \alpha A B^{\alpha - 1} - \beta C n^\beta B^{-\beta - 1} = 0$ gives the unique global minimizer:
-$$B^* = \left(\frac{\beta C}{\alpha A} \cdot n^\beta\right)^{\frac{1}{\alpha + \beta}} = \Theta\!\left(\left(\frac{C n^\beta}{A}\right)^{\frac{1}{\alpha + \beta}}\right).$$
+
+$$
+B^* = \left(\frac{\beta C}{\alpha A} \cdot n^\beta\right)^{\frac{1}{\alpha + \beta}} = \Theta\!\left(\left(\frac{C n^\beta}{A}\right)^{\frac{1}{\alpha + \beta}}\right).
+$$
 
 **Canonical Instantiations:**
+
 | Problem / Technique | Partial / Local Cost | Full / Global Cost | Optimal $B^*$ | Resulting Complexity |
 | :--- | :---: | :---: | :---: | :---: |
 | Standard Block Array (Range Add + Sum) | $O(B)$ | $O(n/B)$ | $\sqrt{n}$ | $O(\sqrt{n})$ per op |
 | Sorted Block Array (Range Add + Count $< x$) | $O(B)$ (merge rebuild) | $O(\frac{n}{B}\log B)$ | $\sqrt{n \log n}$ | $O(\sqrt{n \log n})$ per op |
 | Ordinary Mo's Algorithm ($n$ elems, $m$ queries) | $O(mB)$ ($L$-moves) | $O(n^2/B)$ ($R$-moves) | $n / \sqrt{m}$ | $O(n\sqrt{m})$ total |
 | 3D Mo's with Point Updates ($n, q, c$) | $O(qB)$ ($L,R$-moves) | $O(n^2 c / B^2)$ ($t$-moves) | $(n^2 c / q)^{1/3}$ | $O(n^{5/3})$ for $n \approx q \approx c$ |
-| Operation Batching ($T_{\text{build}}$, $T_{\text{check}}$) | $O(q B \cdot T_{\text{check}})$ | $O(\frac{q}{B} T_{\text{build}})$ | $\sqrt{T_{\text{build}} / T_{\text{check}}}$ | $O(q\sqrt{T_{\text{build}} T_{\text{check}}})$ |
+| Operation Batching ($T_{\text{build}}$, $T_{\text{check}}$) | $O(q B \cdot T_{\text{check}})$ | $O(\frac{q}{B} T_{\text{build}})$ | $`\sqrt{T_{\text{build}} / T_{\text{check}}}`$ | $`O(q\sqrt{T_{\text{build}} T_{\text{check}}})`$ |
 | Four Russians / $\pm 1$ RMQ Micro-Blocks | $O(2^B)$ table build | $O(n/B)$ macro RMQ | $\frac{1}{2}\log_2 n$ | $O(n)$ build / $O(1)$ query |
 
 ---
@@ -100,7 +111,7 @@ $$B^* = \left(\frac{\beta C}{\alpha A} \cdot n^\beta\right)^{\frac{1}{\alpha + \
 
 In his seminal NOI National Team paper 《根号算法——不只是分块》 (2014), Wang Yuetong unifies threshold algorithms under a single **Counting-Conservation Principle**:
 
-> **Lemma 3.2 (Heavy-Object Bound):** Given $k$ objects with non-negative weights $w_1, \dots, w_k$ summing to $W = \sum_{i=1}^k w_i$, for any threshold $B > 0$, the number of **heavy** objects ($w_i > B$) is strictly less than $W / B$.
+> **Lemma 3.2 (Heavy-Object Bound):** Given $k$ objects with non-negative weights $`w_1, \dots, w_k`$ summing to $`W = \sum_{i=1}^k w_i`$, for any threshold $B > 0$, the number of **heavy** objects ($w_i > B$) is strictly less than $W / B$.
 
 #### Proof & Application to Graph Orientation (Triangle Counting / 三元环计数)
 Given a simple undirected graph $G = (V, E)$ with $|V| = n, |E| = m$:
@@ -110,11 +121,14 @@ Given a simple undirected graph $G = (V, E)$ with $|V| = n, |E| = m$:
 **Claim:** Every vertex $u \in V$ has out-degree $\text{outdeg}_D(u) \le \sqrt{2m}$.
 
 **Proof:**
-- *Case 1:* $\deg_G(u) \le \sqrt{2m}$. Then trivially $\text{outdeg}_D(u) \le \deg_G(u) \le \sqrt{2m}$.
-- *Case 2:* $\deg_G(u) > \sqrt{2m}$. Every out-neighbor $v$ of $u$ satisfies $\deg_G(v) \ge \deg_G(u) > \sqrt{2m}$. By the Handshaking Lemma, $\sum_{v \in V} \deg_G(v) = 2m$, so the number of vertices with degree $> \sqrt{2m}$ is strictly less than $\frac{2m}{\sqrt{2m}} = \sqrt{2m}$. Hence $\text{outdeg}_D(u) < \sqrt{2m}$. $\blacksquare$
+- *Case 1:* $\deg_G(u) \le \sqrt{2m}$. Then trivially $`\text{outdeg}_D(u) \le \deg_G(u) \le \sqrt{2m}`$.
+- *Case 2:* $\deg_G(u) > \sqrt{2m}$. Every out-neighbor $v$ of $u$ satisfies $`\deg_G(v) \ge \deg_G(u) > \sqrt{2m}`$. By the Handshaking Lemma, $`\sum_{v \in V} \deg_G(v) = 2m`$, so the number of vertices with degree $> \sqrt{2m}$ is strictly less than $\frac{2m}{\sqrt{2m}} = \sqrt{2m}$. Hence $\text{outdeg}_D(u) < \sqrt{2m}$. $\blacksquare$
 
 **Consequence (Triangle Enumeration in $O(m\sqrt{m})$):** Every triangle $\{u, v, w\}$ with $u \prec v \prec w$ appears uniquely as $u \to v$, $u \to w$, $v \to w$. For each $u \in V$, mark all out-neighbors $v$ of $u$, then iterate over out-neighbors $w$ of $v$ and check if $w$ is marked. Total work:
-$$\sum_{u \in V} \sum_{u \to v} \text{outdeg}_D(v) \le \sum_{(u,v) \in E(D)} \sqrt{2m} = O(m\sqrt{m}).$$
+
+$$
+\sum_{u \in V} \sum_{u \to v} \text{outdeg}_D(v) \le \sum_{(u,v) \in E(D)} \sqrt{2m} = O(m\sqrt{m}).
+$$
 
 The same heavy-light principle governs:
 - **Dynamic Graph Queries (CF 398D):** Updates on light vertices ($\deg \le \sqrt{m}$) push to neighbors in $O(\sqrt{m})$; updates on heavy vertices ($\deg > \sqrt{m}$) only mark themselves, and queries scan at most $2\sqrt{m}$ heavy neighbors.
@@ -129,12 +143,15 @@ When an algorithm performs $U$ updates and $Q$ queries with $U \gg Q$ (or $Q \gg
 
 | Structure | Point Update | Prefix / Range / $k$-th Query | Best Paired With |
 | :--- | :---: | :---: | :--- |
-| **Value-Range Block** (`cnt[v]`, `bcnt[v/B]`) | **$O(1)$** | $O(\sqrt{V})$ | Mo's Algorithm ($U = O(n\sqrt{m}),\ Q = O(m)$) |
-| **Prefix-Sum Block** (`in_pref`, `blk_pref`) | $O(\sqrt{n})$ | **$O(1)$** | Secondary Offline Mo's ($U = O(n),\ Q = O(n\sqrt{m})$) |
+| **Value-Range Block** (`cnt[v]`, `bcnt[v/B]`) | $O(1)$ | $O(\sqrt{V})$ | Mo's Algorithm ($U = O(n\sqrt{m}),\ Q = O(m)$) |
+| **Prefix-Sum Block** (`in_pref`, `blk_pref`) | $O(\sqrt{n})$ | $O(1)$ | Secondary Offline Mo's ($U = O(n),\ Q = O(n\sqrt{m})$) |
 
 **Eliminating $\log n$ inside Mo's Algorithm:**
 Suppose each Mo's query asks for the $k$-th smallest element (or range value count) in $[l, r]$. Using a Fenwick tree costs $O(n\sqrt{m}\log n)$. Replacing it with a **Value-Range Block** gives $O(1)$ per pointer move and $O(\sqrt{V})$ per query:
-$$T = O(n\sqrt{m} \cdot 1 + m \cdot \sqrt{V}) = O(n\sqrt{m} + m\sqrt{n}) \quad (\text{after coordinate compression } V \le n).$$
+
+$$
+T = O(n\sqrt{m} \cdot 1 + m \cdot \sqrt{V}) = O(n\sqrt{m} + m\sqrt{n}) \quad (\text{after coordinate compression } V \le n).
+$$
 
 ---
 
@@ -143,17 +160,24 @@ $$T = O(n\sqrt{m} \cdot 1 + m \cdot \sqrt{V}) = O(n\sqrt{m} + m\sqrt{n}) \quad (
 In the 2013 NOI National Team papers (罗剑桥 《浅谈分块思想在一类数据处理问题中的应用》; 王子昱 《分块方法的应用》), online range mode (`[Violet] 蒲公英`, Luogu P4168) is the flagship proof that block decomposition solves **non-mergable** queries (knowing $\text{mode}(A)$ and $\text{mode}(B)$ gives zero information about $\text{mode}(A \cup B)$).
 
 #### Theorem 3.3 (Candidate Mode Lemma)
-Let query $[l, r]$ span complete interior blocks $b_l, \dots, b_r$ and partial boundary elements $S_{\text{part}} = [l, R_{\text{bel}[l]}] \cup [L_{\text{bel}[r]}, r]$. Then the mode of $[l, r]$ (breaking ties by smallest value) satisfies:
-$$\text{mode}([l, r]) \in \bigl\{\text{mode}(b_l, b_r)\bigr\} \cup \{a_i : i \in S_{\text{part}}\}.$$
+Let query $[l, r]$ span complete interior blocks $`b_l, \dots, b_r`$ and partial boundary elements $`S_{\text{part}} = [l, R_{\text{bel}[l]}] \cup [L_{\text{bel}[r]}, r]`$. Then the mode of $[l, r]$ (breaking ties by smallest value) satisfies:
 
-**Proof:** Let $v$ be any value *not* occurring in $S_{\text{part}}$, and let $m^* = \text{mode}(b_l, b_r)$. Because $v$ has zero occurrences in $S_{\text{part}}$,
-$$\text{freq}_{[l,r]}(v) = \text{freq}_{[b_l, b_r]}(v) \le \text{freq}_{[b_l, b_r]}(m^*) \le \text{freq}_{[l,r]}(m^*),$$
-with equality only possible if $v$ already tied $m^*$ on $[b_l, b_r]$—in which case $m^* < v$ by tie-breaking. Thus $v$ can never strictly beat $m^*$. $\blacksquare$
+$$
+\text{mode}([l, r]) \in \bigl\{\text{mode}(b_l, b_r)\bigr\} \cup \{a_i : i \in S_{\text{part}}\}.
+$$
+
+**Proof:** Let $v$ be any value *not* occurring in $S_{\text{part}}$, and let $`m^* = \text{mode}(b_l, b_r)`$. Because $v$ has zero occurrences in $S_{\text{part}}$,
+
+$$
+\text{freq}_{[l,r]}(v) = \text{freq}_{[b_l, b_r]}(v) \le \text{freq}_{[b_l, b_r]}(m^*) \le \text{freq}_{[l,r]}(m^*),
+$$
+
+with equality only possible if $v$ already tied $m^*$ on $`[b_l, b_r]`$—in which case $m^* < v$ by tie-breaking. Thus $v$ can never strictly beat $m^*$. $\blacksquare$
 
 #### Achieving $O(n\sqrt{n})$ Time and $O(n)$ Space (Position-List Upward Scan)
-A naive implementation precomputes block-prefix frequencies `pref[b][v]` in $O(n\sqrt{n})$ space. To cut space to **$O(n)$** (standard in Chinese OI):
+A naive implementation precomputes block-prefix frequencies `pref[b][v]` in $O(n\sqrt{n})$ space. To cut space to $O(n)$ (standard in Chinese OI):
 1. Coordinate-compress values to $[0, n-1]$. For each value $v$, store a sorted vector `pos[v]` of all indices where $a[i] = v$, and store each index's rank `rk[i]` inside `pos[a[i]]`.
-2. Precompute only `mode_cnt[b1][b2]` (the maximum frequency in blocks $b_1 \dots b_2$) in $O(n \cdot (n/B)) = O(n\sqrt{n})$ time and $O((n/B)^2) = O(n)$ space.
+2. Precompute only `mode_cnt[b1][b2]` (the maximum frequency in blocks $`b_1 \dots b_2`$) in $O(n \cdot (n/B)) = O(n\sqrt{n})$ time and $O((n/B)^2) = O(n)$ space.
 3. To answer $[l, r]$: initialize `ans = mode_cnt[bl+1][br-1]`.
    - For each $i$ in the **left partial block**: while `rk[i] + ans < pos[a[i]].size()` and `pos[a[i]][rk[i] + ans] <= r`, increment `ans`.
    - For each $i$ in the **right partial block**: while `rk[i] - ans >= 0` and `pos[a[i]][rk[i] - ans] >= l`, increment `ans`.
@@ -164,21 +188,32 @@ A naive implementation precomputes block-prefix frequencies `pref[b][v]` in $O(n
 ### 3.5 Mo's Algorithm Complexity & Manhattan MST Equivalence (莫涛 2010)
 
 #### Theorem 3.4 (Ordinary Mo's Optimal Block Size)
-Given array length $n$ and $m$ offline queries $[l_i, r_i]$, sort queries by $(\lfloor l_i / B \rfloor,\ r_i)$. The total number of pointer transitions is:
-$$M(B) = \underbrace{\sum_{b=0}^{\lceil n/B \rceil - 1} n}_{\text{monotonic } r\text{-sweep per block}} + \underbrace{m \cdot B}_{\text{intra-block } l\text{-moves}} + \underbrace{\lceil n/B \rceil \cdot 2B}_{\text{block transitions}} \le \frac{n^2}{B} + mB + 2n.$$
-By AM-GM, $\frac{n^2}{B} + mB \ge 2n\sqrt{m}$, with equality at:
-$$B^* = \max\!\left(1,\ \left\lfloor \frac{n}{\sqrt{m}} \right\rfloor\right) \implies M(B^*) = O(n\sqrt{m}). \qquad \blacksquare$$
+Given array length $n$ and $m$ offline queries $`[l_i, r_i]`$, sort queries by $`(\lfloor l_i / B \rfloor,\ r_i)`$. The total number of pointer transitions is:
 
-*(Geometric Insight — 莫涛, 2010年国家集训队作业《小Z的袜子》):* Map each query $[l_i, r_i]$ to a point $p_i = (l_i, r_i) \in [1, n]^2$. Transitioning from query $i$ to query $j$ requires exactly $|l_i - l_j| + |r_i - r_j| = \|p_i - p_j\|_1$ pointer moves. Thus, the optimal query ordering is bounded below by the **Manhattan Minimum Spanning Tree (曼哈顿距离最小生成树)** of $\{p_1, \dots, p_m\}$. By a classical packing argument in $[1, n]^2$, $m$ points on an $n \times n$ grid can have minimum pairwise $L_1$ distance $\Omega(n / \sqrt{m})$, proving $\Theta(n\sqrt{m})$ is **asymptotically tight** for any pointer-shifting algorithm.
+$$
+M(B) = \underbrace{\sum_{b=0}^{\lceil n/B \rceil - 1} n}_{\text{monotonic } r\text{-sweep per block}} + \underbrace{m \cdot B}_{\text{intra-block } l\text{-moves}} + \underbrace{\lceil n/B \rceil \cdot 2B}_{\text{block transitions}} \le \frac{n^2}{B} + mB + 2n.
+$$
+
+By AM-GM, $\frac{n^2}{B} + mB \ge 2n\sqrt{m}$, with equality at:
+
+$$
+B^* = \max\!\left(1,\ \left\lfloor \frac{n}{\sqrt{m}} \right\rfloor\right) \implies M(B^*) = O(n\sqrt{m}). \qquad \blacksquare
+$$
+
+*(Geometric Insight — 莫涛, 2010年国家集训队作业《小Z的袜子》):* Map each query $`[l_i, r_i]`$ to a point $`p_i = (l_i, r_i) \in [1, n]^2`$. Transitioning from query $i$ to query $j$ requires exactly $`|l_i - l_j| + |r_i - r_j| = \|p_i - p_j\|_1`$ pointer moves. Thus, the optimal query ordering is bounded below by the **Manhattan Minimum Spanning Tree (曼哈顿距离最小生成树)** of $`\{p_1, \dots, p_m\}`$. By a classical packing argument in $[1, n]^2$, $m$ points on an $n \times n$ grid can have minimum pairwise $L_1$ distance $\Omega(n / \sqrt{m})$, proving $\Theta(n\sqrt{m})$ is **asymptotically tight** for any pointer-shifting algorithm.
 
 #### Theorem 3.5 (3D Mo's with Point Updates / 带修改莫队)
-Augment each query with timestamp $t_i$ (number of point updates before query $i$), and sort by $(\lfloor l_i / B \rfloor,\ \lfloor r_i / B \rfloor,\ t_i)$. With $n$ elements, $q$ queries, and $c$ updates:
+Augment each query with timestamp $t_i$ (number of point updates before query $i$), and sort by $`(\lfloor l_i / B \rfloor,\ \lfloor r_i / B \rfloor,\ t_i)`$. With $n$ elements, $q$ queries, and $c$ updates:
 - $L$-moves: $\le qB$; $R$-moves: $\le qB + \frac{n^2}{B}$;
 - $T$-moves: for each of the $\le \frac{n}{B} \cdot \frac{n}{B} = \frac{n^2}{B^2}$ pairs of $(L\text{-block}, R\text{-block})$, $t$ sweeps monotonically across $[0, c]$, costing $\le \frac{n^2 c}{B^2}$.
 
 Balancing $qB = \frac{n^2 c}{B^2}$ gives:
-$$B^* = \left(\frac{n^2 c}{q}\right)^{1/3} \implies T(B^*) = O\!\left(q^{2/3} n^{2/3} c^{1/3}\right).$$
-When $n \approx q \approx c$, **$B^* = n^{2/3}$** and total pointer moves are **$O(n^{5/3})$**. $\blacksquare$
+
+$$
+B^* = \left(\frac{n^2 c}{q}\right)^{1/3} \implies T(B^*) = O\!\left(q^{2/3} n^{2/3} c^{1/3}\right).
+$$
+
+When $n \approx q \approx c$, $B^* = n^{2/3}$ and total pointer moves are $O(n^{5/3})$. $\blacksquare$
 
 ---
 
@@ -188,7 +223,7 @@ When $n \approx q \approx c$, **$B^* = n^{2/3}$** and total pointer moves are **
 - **Sqrt Tree (OI Wiki `ds/sqrt-tree`):** Supports any **associative semigroup** $\oplus$ (no idempotency or invertibility needed—works for matrix multiplication and modular products).
   - Divide $n$ into $\sqrt{n}$ blocks of size $\sqrt{n}$; precompute `prefix[i]` and `suffix[i]` inside each block in $O(n)$, plus `between[b1][b2]` across full blocks in $O((\sqrt{n})^2) = O(n)$; recurse inside each block to handle intra-block queries.
   - Recurrence $T(n) = \sqrt{n} \cdot T(\sqrt{n}) + O(n)$ has depth $O(\log \log n)$, giving **$O(n \log \log n)$ build time and memory**.
-  - Padding $n$ to a power of $2$ lets you find the highest level where $l$ and $r$ lie in different blocks in **$O(1)$** via `std::bit_width(static_cast<unsigned>(l ^ r))`, answering static range queries in **$O(1)$** (at most 2 merges: `suffix[l] ⊕ between[bl+1][br-1] ⊕ prefix[r]`). Point updates take **$O(\sqrt{n})$** using an index Sqrt Tree on the $\sqrt{n}$ block aggregates.
+  - Padding $n$ to a power of $2$ lets you find the highest level where $l$ and $r$ lie in different blocks in $O(1)$ via `std::bit_width(static_cast<unsigned>(l ^ r))`, answering static range queries in $O(1)$ (at most 2 merges: `suffix[l] ⊕ between[bl+1][br-1] ⊕ prefix[r]`). Point updates take $O(\sqrt{n})$ using an index Sqrt Tree on the $\sqrt{n}$ block aggregates.
 
 ---
 
@@ -208,13 +243,13 @@ When $n \approx q \approx c$, **$B^* = n^{2/3}$** and total pointer moves are **
 5. **Secondary Offline Mo's (莫队二次离线 — lxl, 2018, Ynoi):** When each pointer move $x$ computes a prefix-differentiable contribution $f(x, [l, r]) = f(x, [1, r]) - f(x, [1, l-1])$ in $O(k)$ time, naive Mo's takes $O(n\sqrt{m}\cdot k)$. Moving $r \to r'$ splits into $\sum_{x=r+1}^{r'} f(x, [1, x-1])$ (precomputed in $O(nk)$) minus $\sum_{x=r+1}^{r'} f(x, [1, l-1])$ (attached as a single offline interval task `[r+1, r']` at prefix `l-1`). A single left-to-right sweep performs $O(n)$ updates and $O(n\sqrt{m})$ $O(1)$-queries (via prefix-sum blocking), dropping complexity to **$O(n\sqrt{m} + nk)$ time and $O(n+m)$ memory**.
 
 ### 4.2 Tree Block Decomposition & Periodic Rebuilding
-- **Royal Federation Tree Blocking (王室联邦分块, SCOI 2005 / OI Wiki `ds/tree-decompose`):** DFS with a stack of unassigned nodes. After visiting each child $v$ of $u$, if the stack grew by $\ge B$, pop those nodes into a new block with **capital (省会)** $u$. Merge leftover root nodes into the last block. Guarantees every block has size in **$[B, 3B]$** and forms a connected component (with its capital) of diameter $\le 3B$.
-- **Operation Batching on Trees (CF 342E *Xenia and Tree*):** Buffer up to $B = \sqrt{q}$ newly painted red nodes. Query `dist(u)` = $\min(\text{bfs\_dist}[u],\ \min_{v \in \text{buf}} \text{dist}_{\text{LCA}}(u, v))$. Every $B$ updates, run one $O(n)$ multi-source BFS from all red nodes and clear the buffer. Using Euler-tour + Sparse Table $O(1)$ LCA yields **$O((n + q)\sqrt{q})$**.
+- **Royal Federation Tree Blocking (王室联邦分块, SCOI 2005 / OI Wiki `ds/tree-decompose`):** DFS with a stack of unassigned nodes. After visiting each child $v$ of $u$, if the stack grew by $\ge B$, pop those nodes into a new block with **capital (省会)** $u$. Merge leftover root nodes into the last block. Guarantees every block has size in $[B, 3B]$ and forms a connected component (with its capital) of diameter $\le 3B$.
+- **Operation Batching on Trees (CF 342E *Xenia and Tree*):** Buffer up to $B = \sqrt{q}$ newly painted red nodes. Query `dist(u)` = $`\min(\text{bfs\_dist}[u],\ \min_{v \in \text{buf}} \text{dist}_{\text{LCA}}(u, v))`$. Every $B$ updates, run one $O(n)$ multi-source BFS from all red nodes and clear the buffer. Using Euler-tour + Sparse Table $O(1)$ LCA yields $O((n + q)\sqrt{q})$.
 - **Block Jump Pointers (CF 13E *Holes*):** For each index $i$, precompute `next_out[i]` (first index outside `bel[i]`), `steps[i]` (jumps to exit `bel[i]`), and `last[i]` (last valid index before exiting). Point updates rebuild only block `bel[i]` right-to-left in $O(\sqrt{n})$; queries hop block-by-block in $O(\sqrt{n})$.
 
 ### 4.3 Constant-Factor & Cache Optimizations (C++23 / GCC 14)
 1. **Kill `/` and `%` in Hot Loops:** Integer division takes ~15–40 CPU cycles on x86-64. Precompute `bel[i]`, `L[b]`, `R[b]` once, or use a compile-time power-of-two `constexpr int B = 256;` (`i >> 8`, `i & 255`) when $n \approx 10^5$.
-2. **$O(B)$ Merge-Sort Partial Rebuild:** When updating a partial range `[l, r]` inside a sorted block (Template A below), the modified elements preserve their relative order among themselves, and the untouched elements preserve theirs! Partition the sorted block into two already-sorted lists (`touched`, `untouched`) in $O(B)$ and call `std::merge` in **$O(B)$** instead of `std::sort` ($O(B \log B)$).
+2. **$O(B)$ Merge-Sort Partial Rebuild:** When updating a partial range `[l, r]` inside a sorted block (Template A below), the modified elements preserve their relative order among themselves, and the untouched elements preserve theirs! Partition the sorted block into two already-sorted lists (`touched`, `untouched`) in $O(B)$ and call `std::merge` in $O(B)$ instead of `std::sort` ($O(B \log B)$).
 3. **Avoid $O(n\sqrt{n})$ 2D DP Tables (MLE Guardrail):** In step-size problems like CF 103D ($n = 3 \cdot 10^5$), storing `dp[n][B]` in `int64_t` consumes $\sim 1.3\text{ GB}$ (MLE). Instead, **group small-step queries offline by step size $b \le B$** and reuse a single 1D array of size $n$ ($O(n)$ memory).
 4. **Decision Matrix — When to Use Sqrt vs. Alternatives:**
 
@@ -438,7 +473,7 @@ std::vector<int64_t> solve_mo_power(
 - **`WRONG_ANSWER` Guardrails (52/126 historical verdicts):**
   1. **Same-Block Branch (`if (bl == br)`):** Always handle `bl == br` in a single loop and `return`. Never fall through into both left-partial and right-partial loops.
   2. **Mo's Expand-Before-Shrink Order:** Always run `curL > q.l` and `curR < q.r` *before* `curL < q.l` and `curR > q.r`. Otherwise a transient `curL > curR + 1` drives `cnt[v]` negative and corrupts `cur_ans`.
-  3. **Prefix-XOR Indexing (CF 617E):** Subarray $[l, r]$ has XOR $P_r \oplus P_{l-1}$, so Mo's queries run on $[l-1, r]$ with `curL = 0, curR = -1` (never forget index `0`!).
+  3. **Prefix-XOR Indexing (CF 617E):** Subarray $[l, r]$ has XOR $`P_r \oplus P_{l-1}`$, so Mo's queries run on $[l-1, r]$ with `curL = 0, curR = -1` (never forget index `0`!).
   4. **64-bit Overflow:** Always use `int64_t` for `cnt[v] * cnt[v] * v`, weighted sums `k * a[i]`, and lazy tags.
   5. **Rollback Mo's Parity Trap:** Never apply odd-even parity sorting in Rollback Mo's—`r` *must* increase monotonically within every block of `l`.
 - **`RUNTIME_ERROR` Guardrails (4/126):**
@@ -476,7 +511,7 @@ All **14 problems** below are verified **unsolved** against `data/cf_profile.jso
 | Problem | Rating | Variant / Sub-Technique | 1-Line Non-Spoiler Starting Hint |
 | :--- | :---: | :--- | :--- |
 | [86D — Powerful array](https://codeforces.com/problemset/problem/86/D) | 2200 | Canonical Mo's algorithm (`int64_t` + parity sort) | Observe that $(c+1)^2 - c^2 = 2c + 1$, giving an $O(1)$ delta update; use `B = n / sqrt(m)` and odd-even sorting. |
-| [617E — XOR and Favorite Number](https://codeforces.com/problemset/problem/617/E) | 2200 | Mo's on prefix XOR array (`[l-1, r]` indexing) | Transform subarray XOR into pairs $(i, j)$ in $[l-1, r]$ with $P_i \oplus P_j = k$, and watch the `add`/`del` order when $k = 0$. |
+| [617E — XOR and Favorite Number](https://codeforces.com/problemset/problem/617/E) | 2200 | Mo's on prefix XOR array (`[l-1, r]` indexing) | Transform subarray XOR into pairs $(i, j)$ in $[l-1, r]$ with $`P_i \oplus P_j = k`$, and watch the `add`/`del` order when $k = 0$. |
 | [1580C — Train Maintenance](https://codeforces.com/problemset/problem/1580/C) | 2200 | Periodic-cycle sqrt decomposition ($x+y \le B$ vs $> B$) | Split trains by period $P = x + y$: update a modular bucket `cnt[P][day % P]` for $P \le B$, and mark a difference array for $P > B$. |
 | [342E — Xenia and Tree](https://codeforces.com/problemset/problem/342/E) | 2400 | Sqrt decomposition on time (batching + multi-source BFS) | Buffer up to $\sqrt{q}$ new red nodes, check each query against `bfs_dist[u]` and buffered LCA distances, and rebuild BFS when full. |
 | [375D — Tree and Queries](https://codeforces.com/problemset/problem/375/D) | 2400 | Subtree Euler-tour Mo's + frequency-of-frequency | Flatten subtrees into `[tin[v], tout[v]]` and maintain `ge[c]` = count of colors with frequency $\ge c$ in $O(1)$ per move. |

@@ -18,19 +18,23 @@
 
 #### A. Why Standard Lazy Propagation Fails
 - Standard lazy propagation requires an endomorphism tag $f \in F$ that distributes over the node aggregate: $f(a \oplus b) = f(a) \oplus f(b)$.
-- For nonlinear interval operations such as **range chmin** ($a_i \leftarrow \min(a_i, x)$ for $i \in [L, R]$) or **range chmax** ($a_i \leftarrow \max(a_i, x)$), elements inside a node's interval are affected nonuniformly (only elements $> x$ change under `chmin`), so $\sum_{i \in u} \min(a_i, x)$ cannot be computed in $O(1)$ from $\sum_{i \in u} a_i$ and $x$ alone.
+- For nonlinear interval operations such as **range chmin** ($`a_i \leftarrow \min(a_i, x)`$ for $i \in [L, R]$) or **range chmax** ($`a_i \leftarrow \max(a_i, x)`$), elements inside a node's interval are affected nonuniformly (only elements $> x$ change under `chmin`), so $`\sum_{i \in u} \min(a_i, x)`$ cannot be computed in $O(1)$ from $`\sum_{i \in u} a_i`$ and $x$ alone.
 
 #### B. Canonical Node State & Three-Way Pruning (Range `chmin` + Range Sum / Max)
 Each node $u$ covering $[l, r]$ maintains:
 - `mx` ($mx_1$): maximum value in $[l, r]$.
 - `se` ($mx_2$): **strictly** second-largest value in $[l, r]$ (initialized to $-\infty$ when all elements in $[l, r]$ are equal).
 - `cnt`: number of indices $i \in [l, r]$ with $a_i = \text{mx}$.
-- `sum`: range sum $\sum_{i=l}^r a_i$.
+- `sum`: range sum $`\sum_{i=l}^r a_i`$.
 
 When applying `chmin(L, R, v)` to node $u$:
 1. **Break condition (`v >= mx`):** No element in $[l, r]$ exceeds $v$; return immediately in $O(1)$.
 2. **Tag condition (`se < v < mx`):** **Strictly** the `cnt` maximum elements change from `mx` to `v`; all other elements ($\le \text{se} < v$) are unaffected. Update:
-   $$\text{sum} \leftarrow \text{sum} + \text{cnt} \cdot (v - \text{mx}), \qquad \text{mx} \leftarrow v$$
+
+   $$
+   \text{sum} \leftarrow \text{sum} + \text{cnt} \cdot (v - \text{mx}), \qquad \text{mx} \leftarrow v
+   $$
+
    Attach/update the `chmin` lazy tag on $u$ and return immediately without recursing.
 3. **Descent condition (`v <= se`):** Both maximum and non-maximum elements are affected; push down lazy tags, recurse into left and right children, and `pushup(u)`.
 
@@ -41,17 +45,21 @@ When applying `chmin(L, R, v)` to node $u$:
 
 #### C. Potential Analysis & Complexity Bounds (势能分析)
 1. **Pure `chmin` (or `chmin` + `chmax`) + Range Sum / Max — Amortized $O((n + m) \log n)$:**
-   - Define a **tag class (标记类)** on the segment tree: assign every node $u$ a virtual tag $t_u = \text{mx}_u$, and say node $u$ holds an **effective tag** if $u$ is the root or $\text{mx}_u < \text{mx}_{\text{parent}(u)}$ (equivalently, count distinct maximal connected components of equal maximum values along tree paths).
-   - Define the potential $\Phi$ as the number of nodes with effective tags (or the number of nodes where $\text{mx}_{\text{lc}} \ne \text{mx}_{\text{rc}}$; initially $\Phi_0 \le 2n$).
+   - Define a **tag class (标记类)** on the segment tree: assign every node $u$ a virtual tag $`t_u = \text{mx}_u`$, and say node $u$ holds an **effective tag** if $u$ is the root or $`\text{mx}_u < \text{mx}_{\text{parent}(u)}`$ (equivalently, count distinct maximal connected components of equal maximum values along tree paths).
+   - Define the potential $\Phi$ as the number of nodes with effective tags (or the number of nodes where $`\text{mx}_{\text{lc}} \ne \text{mx}_{\text{rc}}`$; initially $\Phi_0 \le 2n$).
    - **Key Lemma:** Every time a `chmin(v)` call hits the descent condition (`v <= se`), at least two distinct tag classes inside $u$'s subtree (specifically the class of `mx` and at least one class with value $\ge v$, e.g. `se`) are merged into a single class with value $v$. Thus every non-terminal recursive step beyond the $O(\log n)$ boundary path nodes strictly decreases $\Phi$ by at least $1$.
-   - Each `chmin` operation touches at most $O(\log n)$ boundary nodes (increasing $\Phi$ by at most $O(\log n)$ when splitting partially covered nodes). Summing over $m$ operations gives total work **$O((n + m) \log n)$**.
+   - Each `chmin` operation touches at most $O(\log n)$ boundary nodes (increasing $\Phi$ by at most $O(\log n)$ when splitting partially covered nodes). Summing over $m$ operations gives total work $O((n + m) \log n)$.
 2. **Range `add` + Range `chmin` / `chmax` + Range Sum — Amortized $O((n + m) \log^2 n)$:**
    - When range addition is introduced, an `add` operation on $[L, R]$ can split existing tag classes along the $O(\log n)$ boundary path, creating up to $O(\log n)$ new effective tags at depths up to $O(\log n)$.
    - Define the **depth-weighted potential**:
-     $$\Phi = \sum_{u \text{ has effective tag}} \text{depth}(u)$$
+
+     $$
+     \Phi = \sum_{u \text{ has effective tag}} \text{depth}(u)
+     $$
+
    - Initially $\Phi_0 = O(n \log n)$ (more precisely, $\sum \text{depth}$ of initial distinct-max nodes is $O(n)$ or $O(n \log n)$).
    - Each range `add` creates at most $O(\log n)$ new effective tags, each of depth $\le \log_2 n$, so $\Delta \Phi_{\text{add}} = O(\log^2 n)$.
-   - Each deep descent (`v <= se`) in `chmin` destroys at least one effective tag at depth $\ge \text{depth}(u)$ and pays for walking down to it; amortizing over $m$ operations yields an **$O((n + m) \log^2 n)$** upper bound.
+   - Each deep descent (`v <= se`) in `chmin` destroys at least one effective tag at depth $\ge \text{depth}(u)$ and pays for walking down to it; amortizing over $m$ operations yields an $O((n + m) \log^2 n)$ upper bound.
    - *(Note on tightness: Ji Ruyi observed in his 2016 paper and Codeforces blog that no known worst-case input achieves $\Omega(m \log^2 n)$ with range add, and empirically it behaves close to $O((n + m) \log n)$; whether the true tight bound with range add is $\Theta((n + m) \log n)$ or $\Theta((n + m) \log^2 n)$ remains a famous open/widely discussed question in CP literature.)*
 
 #### D. Simultaneous `chmin` + `chmax` + `add` + `sum` (Edge-Case Invariants)
@@ -62,14 +70,24 @@ When maintaining both `(mx1, mx2, cnt_mx)` and `(mn1, mn2, cnt_mn)` in one node,
 
 #### E. Historical Extrema & Tag Lifespan (历史最值与标记的生存周期)
 1. **Pure Range Add + Historical Maximum (`his_mx`):**
-   - Consider the sequence of additive tags applied to a node between two `pushdown`s: $\delta_1, \delta_2, \dots, \delta_k$.
+   - Consider the sequence of additive tags applied to a node between two `pushdown`s: $`\delta_1, \delta_2, \dots, \delta_k`$.
    - Track two values in the lazy tag:
-     - `add` $= \sum_{i=1}^k \delta_i$ (net current delta).
-     - `his_add` $= \max_{0 \le j \le k} \sum_{i=1}^j \delta_i$ (maximum prefix sum of deltas since last `pushdown`, always $\ge 0$).
+     - `add` $`= \sum_{i=1}^k \delta_i`$ (net current delta).
+     - `his_add` $`= \max_{0 \le j \le k} \sum_{i=1}^j \delta_i`$ (maximum prefix sum of deltas since last `pushdown`, always $\ge 0$).
    - **Tag Composition** (applying parent tag `(add_p, his_add_p)` onto child `(add_c, his_add_c)`):
-     $$\text{his\_add}_c \leftarrow \max(\text{his\_add}_c,\ \text{add}_c + \text{his\_add}_p)$$
-     $$\text{add}_c \leftarrow \text{add}_c + \text{add}_p$$
-     $$\text{his\_mx}_c \leftarrow \max(\text{his\_mx}_c,\ \text{mx}_c + \text{his\_add}_p), \qquad \text{mx}_c \leftarrow \text{mx}_c + \text{add}_p$$
+
+     $$
+     \text{his\_add}_c \leftarrow \max(\text{his\_add}_c,\ \text{add}_c + \text{his\_add}_p)
+     $$
+
+     $$
+     \text{add}_c \leftarrow \text{add}_c + \text{add}_p
+     $$
+
+     $$
+     \text{his\_mx}_c \leftarrow \max(\text{his\_mx}_c,\ \text{mx}_c + \text{his\_add}_p), \qquad \text{mx}_c \leftarrow \text{mx}_c + \text{add}_p
+     $$
+
    - **Critical Order:** Historical fields (`his_add_c`, `his_mx_c`) MUST be updated using the **old** `add_c` and `mx_c` **before** updating `add_c` and `mx_c`.
 2. **Range `add` + Range `chmin` + Historical Maximum (`his_mx`) + Range Sum (Luogu P6242):**
    - Key insight from OI Wiki & Ji Ruyi's paper: once `chmin(v)` satisfies `se < v < mx`, it acts **only** on the maximum elements, subtracting `(mx - v)` from them — i.e., it is simply an **additive delta on the maximum value class** while the non-maximum value class receives delta `0`!
@@ -83,8 +101,8 @@ When maintaining both `(mx1, mx2, cnt_mx)` and `(mn1, mn2, cnt_mn)` in one node,
    - This reduces `chmin + add + his_mx + sum` cleanly to 4 additive tags with zero special-case `chmin` tag composition!
 3. **Range Add + Range Assign + Historical Maximum (Luogu P4314 / CPU 监控):**
    - Using the **unified `(add, cov)` tag** or generalized $(\max, +)$ transformation $f(x) = \max(x + a, b)$ (where `add(d)` is $(d, -\infty)$ and `assign(v)` is $(-\infty, v)$):
-     - Composition: $(a_2, b_2) \circ (a_1, b_1) = (a_1 + a_2,\ \max(b_1 + a_2, b_2))$.
-     - Historical maximum of two transformations: $\max((a_1, b_1), (a_2, b_2)) = (\max(a_1, a_2),\ \max(b_1, b_2))$.
+     - Composition: $`(a_2, b_2) \circ (a_1, b_1) = (a_1 + a_2,\ \max(b_1 + a_2, b_2))`$.
+     - Historical maximum of two transformations: $`\max((a_1, b_1), (a_2, b_2)) = (\max(a_1, a_2),\ \max(b_1, b_2))`$.
    - This algebraic framing unifies `add`, `assign`, `chmax`, and `his_mx` under a single $(\max, +)$ semiring!
 4. **Historical Version Sum (区间历史版本和):**
    - Maintain a $3 \times 3$ matrix (or equivalent 4-scalar lazy tag) tracking `(sum, hist_sum, len)` across time ticks, or track `(add_tag, hist_add_sum)` where each time step $t$ adds current values into `hist_sum`. For `chmin` + `his_sum`, decompose `a[i]` into `mx` vs `non-mx` channels analogously.
@@ -95,11 +113,11 @@ OI Wiki and Chinese OI literature group several non-`chmin` potential-pruned seg
 - **Range Divisor-Count / Digit-Sum / Sqrt (`a[i] = f(a[i])`, CF 920F, CF 1791F, SP GSS4):** Prune when `mx <= fixed_point` (`<= 2` for $d(x)$, `<= 9` for digit sum, `<= 1` for $\lfloor\sqrt{x}\rfloor$). Each element converges in $O(\log \log V)$ or $O(1)$ steps $\implies O((n \log \log V + q) \log n)$.
 - **Range Sqrt + Range Add (UOJ #228) & Range Floor-Division + Range Add (LOJ #6029):**
   - When `mx - floor(mx / d) == mn - floor(mn / d)` (or `mx - floor(sqrt(mx)) == mn - floor(sqrt(mn))`), every element in the node decreases by the **exact same constant** $\Delta$, so the nonlinear operation degenerates into a **range subtraction** lazy tag!
-  - Potential $\Phi = \sum_u \log(\text{mx}_u - \text{mn}_u + 1)$ proves $O((n + q) \log n \log V)$ amortized time.
+  - Potential $`\Phi = \sum_u \log(\text{mx}_u - \text{mn}_u + 1)`$ proves $O((n + q) \log n \log V)$ amortized time.
 - **Range Bitwise AND / OR + Range Max / Sum:**
   - Maintain bitwise `and_v` and `or_v` in each node. Bit $b$ is uniform across the node iff bit $b$ of `(or_v ^ and_v)` is `0`.
   - For `a[i] &= x`: if `((or_v ^ and_v) & ~x) == 0`, every bit being cleared is identical across all elements in the node, so bitwise AND reduces to a range subtraction (uniform tag)!
-  - Potential $\Phi = \sum_u \text{popcount}(\text{or\_v}_u \oplus \text{and\_v}_u)$ yields $O((n \log V + q) \log n)$ (or $O((n + q) \log n \log V)$ with range add).
+  - Potential $`\Phi = \sum_u \text{popcount}(\text{or\_v}_u \oplus \text{and\_v}_u)`$ yields $O((n \log V + q) \log n)$ (or $O((n + q) \log n \log V)$ with range add).
 
 ---
 
@@ -108,8 +126,8 @@ OI Wiki and Chinese OI literature group several non-`chmin` potential-pruned seg
 1. **Ji Ruyi (吉如一 / `jiry_2`, 杭州学军中学), 2016 — 《区间最值操作与历史最值问题》 (*Interval Most-Value Operations and Historical Most-Value Problems*, IOI 2016 中国国家候选队论文集 / 2016年国家集训队论文)**
    - **Primary theoretical foundation of Segment Tree Beats (吉司机线段树).**
    - Formalized the 3-way pruning algorithm (`v >= mx` break, `se < v < mx` tag, `v <= se` recurse) for range `chmin`/`chmax` + range sum.
-   - Proved amortized **$O((n + m) \log n)$** for pure `chmin`/`chmax` + sum via tag-class merging potential.
-   - Proved amortized **$O((n + m) \log^2 n)$** when combined with range addition via depth-weighted potential $\Phi = \sum_{u \text{ tagged}} \text{depth}(u)$.
+   - Proved amortized $O((n + m) \log n)$ for pure `chmin`/`chmax` + sum via tag-class merging potential.
+   - Proved amortized $O((n + m) \log^2 n)$ when combined with range addition via depth-weighted potential $\Phi = \sum_{u \text{ tagged}} \text{depth}(u)$.
    - Introduced **tag lifespan (标记的生存周期)**, dual-channel max/non-max additive tags (`add1, his_add1, add2, his_add2`), and $(\max, +)$ tag composition for historical maximum, historical minimum, and historical version sum queries.
    - Canonical Chinese OI benchmark problems analyzed/popularized alongside the paper:
      - **HDU 5306** (*Gorgeous Sequence*): range `chmin`, range max, range sum — original template.
