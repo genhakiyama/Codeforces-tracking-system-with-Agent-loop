@@ -28,16 +28,18 @@ Activate this skill whenever the user invokes **`/give me report [topic | proble
        "refresh_profile": false,
        "rubric_path": "rubric.md",
        "max_iters": 4,
-       "pass_score": 4.0
+       "pass_score": 4.0,
+       "translate_vi": true
      }
      ```
 
 3. **Pipeline Guarantees (Enforced by `workflows/build_loop.py` & `rubric.md`):**
    - Loads `data/cf_profile.md` & `data/cf_profile.json` (`cf-coach` skill).
-   - Collects primary-source research prioritizing **OI Wiki (`https://oi-wiki.org/`)** and **Chinese National Team Papers (国家集训队论文)**, saving raw cited notes strictly inside `docs/research/<slug>.md`.
-   - Generates a deep, personalized 7-section report strictly inside **`docs/reports/<YYYY-MM-DD>-<slug>.md`**.
-   - Verifies `docs/` storage, `C++23` compilation, and zero overlap with `solved_problem_ids`.
+   - Collects primary-source research prioritizing **OI Wiki (`https://oi-wiki.org/`)**, **Chinese National Team Papers (国家集训队论文)**, and **Codeforces / Luogu / QOJ**, saving raw cited notes strictly inside `docs/research/<slug>.md`.
+   - Generates a deep, personalized 7-section, GFM-compliant report strictly inside **`docs/reports/<YYYY-MM-DD>-<slug>.md`**.
+   - Verifies `docs/` storage, GitHub Flavored Markdown (GFM) compliance, `C++23` compilation, 6–10+ unsolved problems across Codeforces/Luogu/QOJ, and zero overlap with `solved_problem_ids`.
    - Evaluates each iteration with a fresh-context, read-only Judge against `rubric.md` (without leaking `pass_score`) until convergence.
+   - Once verified, localizes both `docs/reports/<YYYY-MM-DD>-<slug>.md` and `docs/research/<slug>.md` into natural, technically precise Vietnamese (`translation` skill) and re-verifies GFM compliance, `C++23` compilation, intact citations/URLs, and zero solved-problem overlap.
 
 4. **Present Results:**
-   - Summarize the workflow result (`status`, `final_score`, `final_verdict`, and any remaining issues) with clickable `file://` links to the report in `docs/reports/` and research notes in `docs/research/`.
+   - Summarize the workflow result (`status`, `final_score`, `final_verdict`, `localized_vi`, and any remaining issues) with clickable `file://` links to the report in `docs/reports/` and research notes in `docs/research/`.

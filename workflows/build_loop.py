@@ -1,7 +1,15 @@
-"""Autonomous Research -> Author -> Verify -> Judge -> Fix workflow for Antigravity `run_workflow`.
+"""Autonomous Research -> Author -> Verify -> Judge -> Fix -> Vietnamese Localization workflow.
 
-Implements the `SPEC.md` `/give me report` pipeline and evaluates every iteration
-against the canonical `rubric.md` using a fresh-context, read-only Judge.
+Implements the `SPEC.md` `/give me report` pipeline (Milestones 1–4):
+  1. Load Codeforces profile (`cf-coach`) and resolve target topic.
+  2. Collect primary-source research (`research` skill: OI Wiki, Chinese National Team papers,
+     Codeforces / Luogu / QOJ, international cross-checks) -> `docs/research/<slug>.md`.
+  3. Iteratively author, deterministically verify (docs/ location, GFM compliance, C++23
+     compilation, 6–10+ unsolved problems across CF/Luogu/QOJ), and judge against `rubric.md`
+     using a fresh-context, read-only Judge -> `docs/reports/<YYYY-MM-DD>-<slug>.md`.
+  4. Once verified, localize both `docs/reports/<YYYY-MM-DD>-<slug>.md` and
+     `docs/research/<slug>.md` into natural, technically precise Vietnamese (`translation` skill)
+     and re-verify GFM compliance, C++23 compilation, citations/URLs, and zero solved overlap.
 
 Usage (ask Antigravity to run this script via `run_workflow`):
   Args example:
@@ -11,7 +19,8 @@ Usage (ask Antigravity to run this script via `run_workflow`):
       "refresh_profile": false,
       "rubric_path": "rubric.md",
       "max_iters": 4,
-      "pass_score": 4.0
+      "pass_score": 4.0,
+      "translate_vi": true
     }
 """
 
@@ -19,7 +28,9 @@ from datetime import date
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
+import tempfile
 
 
 def slugify(text: str) -> str:
@@ -61,11 +72,225 @@ def extract_cf_problem_ids(markdown_text: str) -> set[str]:
     return ids
 
 
+def extract_luogu_problem_ids(markdown_text: str) -> set[str]:
+    """Extract Luogu problem IDs (e.g. P3372, CF438D) from luogu.com.cn URLs."""
+    return {
+        pid.upper()
+        for pid in re.findall(r"luogu\.com\.cn/problem/([A-Za-z0-9_]+)", markdown_text)
+    }
+
+
+def extract_qoj_problem_ids(markdown_text: str) -> set[str]:
+    """Extract QOJ problem IDs (e.g. QOJ1234) from qoj.ac URLs."""
+    return {
+        f"QOJ{pid}"
+        for pid in re.findall(r"qoj\.ac/(?:contest/\d+/)?problem/(\d+)", markdown_text)
+    }
+
+
+def extract_all_problem_ids(markdown_text: str) -> dict[str, set[str]]:
+    """Extract problem IDs across Codeforces, Luogu, and QOJ."""
+    return {
+        "codeforces": extract_cf_problem_ids(markdown_text),
+        "luogu": extract_luogu_problem_ids(markdown_text),
+        "qoj": extract_qoj_problem_ids(markdown_text),
+    }
+
+
+def extract_https_urls(markdown_text: str) -> set[str]:
+    """Extract normalized https:// URLs from Markdown for citation preservation checks."""
+    urls: set[str] = set()
+    for raw in re.findall(r"https://[^\s<>)\]]+", markdown_text):
+        cleaned = raw.rstrip(".,;:!?'\"`")
+        if cleaned:
+            urls.add(cleaned)
+    return urls
+
+
 def is_within_docs(path: Path) -> bool:
     """Return True iff `path` resolves inside the workspace's `docs/` directory."""
     docs_root = Path("docs").resolve()
     resolved = path.resolve()
     return resolved == docs_root or docs_root in resolved.parents
+
+
+def _count_table_columns(row: str) -> int:
+    """Count GFM table columns in a row (splitting on unescaped `|`)."""
+    stripped = row.strip()
+    if stripped.startswith("|"):
+        stripped = stripped[1:]
+    if stripped.endswith("|") and not stripped.endswith("\\|"):
+        stripped = stripped[:-1]
+    cells = re.split(r"(?<!\\)\|", stripped)
+    return len(cells)
+
+
+def check_gfm_compliance(path: Path) -> list[str]:
+    """Check `SPEC.md` §3 GitHub Flavored Markdown (GFM) rules deterministically."""
+    if not path.exists():
+        return [f"Missing file for GFM check: `{path}`."]
+
+    lines = path.read_text(encoding="utf-8").splitlines()
+    issues: list[str] = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    fence_open_line = 0
+    fence_lang = ""
+
+    table_sep_re = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$")
+    fence_re = re.compile(r"^\s{0,3}(`{3,}|~{3,})(.*)$")
+
+    i = 0
+    n = len(lines)
+    while i < n:
+        line_no = i + 1
+        line = lines[i]
+        m_fence = fence_re.match(line)
+
+        if in_fence:
+            if (
+                m_fence
+                and m_fence.group(1)[0] == fence_char
+                and len(m_fence.group(1)) >= fence_len
+                and m_fence.group(2).strip() == ""
+            ):
+                if fence_lang == "math" and i + 1 < n and lines[i + 1].strip() != "":
+                    issues.append(
+                        f"{path}:{line_no}: Missing blank line after closing ```math block."
+                    )
+                in_fence = False
+                fence_lang = ""
+            i += 1
+            continue
+
+        if m_fence:
+            in_fence = True
+            fence_char = m_fence.group(1)[0]
+            fence_len = len(m_fence.group(1))
+            fence_open_line = line_no
+            fence_lang = m_fence.group(2).strip().split()[0].lower() if m_fence.group(2).strip() else ""
+            if not fence_lang:
+                issues.append(
+                    f"{path}:{line_no}: Fenced code block is missing a language identifier (e.g. ```cpp, ```math)."
+                )
+            if fence_lang == "math" and i > 0 and lines[i - 1].strip() != "" and not lines[i - 1].lstrip().startswith(">"):
+                issues.append(
+                    f"{path}:{line_no}: Missing blank line before opening ```math block."
+                )
+            i += 1
+            continue
+
+        # Outside fenced code blocks: strip plain inline code spans (preserving $`...`$)
+        scrubbed_for_prose = re.sub(r"(?<!\$)`[^`]+`(?!\$)", "", line)
+
+        if "file:///" in scrubbed_for_prose:
+            issues.append(
+                f"{path}:{line_no}: Local `file:///` link found; use repository-relative links or `https://` URLs."
+            )
+
+        if re.search(r"(?<!\\)\$\$", scrubbed_for_prose):
+            issues.append(
+                f"{path}:{line_no}: Display math uses `$$`; `SPEC.md` §3 requires ```math fenced code blocks instead of `$$`."
+            )
+
+        if re.search(r"<summary\b[^>]*>.*?\$[^$]+\$.*?</summary>", line, flags=re.IGNORECASE):
+            issues.append(
+                f"{path}:{line_no}: LaTeX math inside raw HTML `<summary>` tag does not render on GitHub."
+            )
+
+        if re.search(r"(\*\*\$|\$\*\*|(?<!\*)\*\$|\$\*(?!\*))", scrubbed_for_prose):
+            issues.append(
+                f"{path}:{line_no}: Markdown emphasis marker (`**` or `*`) touches `$` math delimiter."
+            )
+
+        # Check plain $...$ inline math (excluding valid $`...`$ and escaped \$)
+        no_backtick_math = re.sub(r"\$`[^`]+`\$", "", scrubbed_for_prose)
+        no_escaped_dollar = re.sub(r"\\\$", "", no_backtick_math)
+        for match in re.finditer(r"(?<!\$)\$(?!\$)([^$\n]+?)(?<!\$)\$(?!\$)", no_escaped_dollar):
+            expr = match.group(1)
+            if expr.startswith(" ") or expr.endswith(" "):
+                issues.append(
+                    f"{path}:{line_no}: Space immediately inside `$` delimiter (`${expr}$`)."
+                )
+            elif re.search(r"[_*{}\\|]", expr):
+                issues.append(
+                    f"{path}:{line_no}: Plain inline math `${expr}$` contains special character (`_`, `*`, `{{`, `}}`, `\\`, or `|`); use $`...`$ syntax."
+                )
+
+        # Detect GFM table starting at line i (header at i, separator at i+1)
+        if i + 1 < n and "|" in line and table_sep_re.match(lines[i + 1]):
+            if i > 0 and lines[i - 1].strip() != "":
+                issues.append(f"{path}:{line_no}: Missing blank line before GFM table.")
+            expected_cols = _count_table_columns(line)
+            sep_cols = _count_table_columns(lines[i + 1])
+            if sep_cols != expected_cols:
+                issues.append(
+                    f"{path}:{line_no + 1}: GFM table separator has {sep_cols} columns, expected {expected_cols}."
+                )
+            j = i + 2
+            while j < n and lines[j].strip() != "" and "|" in lines[j] and not fence_re.match(lines[j]):
+                row_cols = _count_table_columns(lines[j])
+                if row_cols != expected_cols:
+                    issues.append(
+                        f"{path}:{j + 1}: GFM table row has {row_cols} columns, expected {expected_cols} "
+                        "(check for unescaped `|` inside table cells; use `\\lvert ... \\rvert`, `\\mid`, or `\\|`)."
+                    )
+                j += 1
+            if j < n and lines[j].strip() != "":
+                issues.append(f"{path}:{j}: Missing blank line after GFM table.")
+            i = j
+            continue
+
+        i += 1
+
+    if in_fence:
+        issues.append(f"{path}:{fence_open_line}: Unclosed fenced code block.")
+
+    return issues
+
+
+def verify_cpp23_blocks(report_path: Path) -> list[str]:
+    """Compile-check standalone `cpp` fenced blocks in `report_path` under `-std=c++23`."""
+    if not report_path.exists():
+        return [f"Missing report file for C++23 verification: `{report_path}`."]
+
+    text = report_path.read_text(encoding="utf-8")
+    blocks = re.findall(r"```(?:cpp|c\+\+)\s*\n(.*?)```", text, flags=re.DOTALL | re.IGNORECASE)
+    if not blocks:
+        return [f"Report `{report_path}` contains no `cpp` fenced code blocks (`SPEC.md` §3.5)."]
+
+    compiler = shutil.which("g++") or shutil.which("clang++")
+    if not compiler:
+        return []
+
+    standalone = [b for b in blocks if "#include" in b and re.search(r"\bint\s+main\s*\(", b)]
+    syntax_only = False
+    targets = standalone
+    if not targets:
+        targets = [b for b in blocks if "#include" in b]
+        syntax_only = True
+    if not targets:
+        return []
+
+    failures: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="cf_cpp23_") as tmpdir:
+        for idx, code in enumerate(targets, start=1):
+            src = Path(tmpdir) / f"snippet_{idx}.cpp"
+            src.write_text(code, encoding="utf-8")
+            cmd = [compiler, "-std=c++23", "-O2", "-Wall", "-Wextra", str(src)]
+            if syntax_only:
+                cmd.append("-fsyntax-only")
+            else:
+                cmd.extend(["-o", str(Path(tmpdir) / f"snippet_{idx}")])
+            proc = subprocess.run(cmd, capture_output=True, text=True)
+            if proc.returncode != 0:
+                stderr_preview = (proc.stderr or proc.stdout).strip().splitlines()[:8]
+                failures.append(
+                    f"C++23 compilation failed for code block #{idx} in `{report_path}`: "
+                    + " | ".join(stderr_preview)
+                )
+    return failures
 
 
 def verify_report_deterministically(
@@ -74,7 +299,7 @@ def verify_report_deterministically(
     solved_ids: set[str],
     reported_path_str: str = "",
 ) -> tuple[bool, list[str]]:
-    """Run deterministic `docs/` location, file existence, and solved-problem checks."""
+    """Run deterministic `docs/` location, GFM, C++23, and unsolved-problem checks."""
     failures: list[str] = []
     if not is_within_docs(research_path):
         failures.append(f"Research path `{research_path}` must be stored inside `docs/`.")
@@ -92,19 +317,67 @@ def verify_report_deterministically(
         return False, failures
 
     report_text = report_path.read_text(encoding="utf-8")
-    referenced_ids = extract_cf_problem_ids(report_text)
-    leaked_solved = sorted(referenced_ids & solved_ids)
+    all_ids = extract_all_problem_ids(report_text)
+    cf_ids = all_ids["codeforces"]
+    total_problems = len(cf_ids) + len(all_ids["luogu"]) + len(all_ids["qoj"])
+
+    leaked_solved = sorted(cf_ids & solved_ids)
     if leaked_solved:
         failures.append(
-            "Report references problem ID(s) already in `data/cf_profile.json` "
+            "Report references Codeforces problem ID(s) already in `data/cf_profile.json` "
             f"`solved_problem_ids`: {', '.join(leaked_solved)}."
         )
-    if len(referenced_ids) < 6:
+    if total_problems < 6:
         failures.append(
-            f"Report contains only {len(referenced_ids)} Codeforces problem URL(s); "
+            f"Report contains only {total_problems} curated problem URL(s) "
+            f"(CF={len(cf_ids)}, Luogu={len(all_ids['luogu'])}, QOJ={len(all_ids['qoj'])}); "
             "`SPEC.md` §3.6 requires a minimum of 6–10 unsolved problems."
         )
+
+    failures.extend(check_gfm_compliance(research_path))
+    failures.extend(check_gfm_compliance(report_path))
+    failures.extend(verify_cpp23_blocks(report_path))
     return len(failures) == 0, failures
+
+
+def verify_translation_preservation(
+    research_path: Path,
+    report_path: Path,
+    solved_ids: set[str],
+    expected_report_problems: dict[str, set[str]],
+    expected_report_urls: set[str],
+    expected_research_urls: set[str],
+) -> tuple[bool, list[str]]:
+    """Re-verify GFM, C++23, solved exclusion, and intact problem IDs/URLs after Vietnamese localization."""
+    ok, failures = verify_report_deterministically(
+        research_path=research_path,
+        report_path=report_path,
+        solved_ids=solved_ids,
+    )
+    if report_path.exists():
+        vi_report_text = report_path.read_text(encoding="utf-8")
+        vi_problems = extract_all_problem_ids(vi_report_text)
+        for platform in ("codeforces", "luogu", "qoj"):
+            missing = sorted(expected_report_problems[platform] - vi_problems[platform])
+            if missing:
+                failures.append(
+                    f"Vietnamese report dropped {platform} problem ID(s): {', '.join(missing)}."
+                )
+        missing_report_urls = sorted(expected_report_urls - extract_https_urls(vi_report_text))
+        if missing_report_urls:
+            failures.append(
+                f"Vietnamese report dropped {len(missing_report_urls)} citation/problem URL(s): "
+                + ", ".join(missing_report_urls[:5])
+            )
+    if research_path.exists():
+        vi_research_text = research_path.read_text(encoding="utf-8")
+        missing_research_urls = sorted(expected_research_urls - extract_https_urls(vi_research_text))
+        if missing_research_urls:
+            failures.append(
+                f"Vietnamese research notes dropped {len(missing_research_urls)} URL(s): "
+                + ", ".join(missing_research_urls[:5])
+            )
+    return ok and len(failures) == 0, failures
 
 
 # ---------------------------------------------------------------------------
@@ -116,6 +389,8 @@ refresh_profile = bool(args.get("refresh_profile", False))
 rubric_path_str = str(args.get("rubric_path", "rubric.md")).strip() or "rubric.md"
 max_iters = int(args.get("max_iters", 4))
 pass_score = float(args.get("pass_score", 4.0))
+translate_vi = bool(args.get("translate_vi", True))
+max_translation_iters = int(args.get("max_translation_iters", 2))
 
 # ---------------------------------------------------------------------------
 # Phase 0: Load CF Profile (`cf-coach`) & Resolve Target Topic / Paths
@@ -171,8 +446,15 @@ primary-source material for: **{topic}**
 Follow the exact Source Priority Order from `SPEC.md` §2.3:
 1. OI Wiki (`https://oi-wiki.org/`) — canonical definitions, proofs, variants, complexity.
 2. Chinese National Team Papers (国家集训队论文 / NOI & IOI China papers) — cite author, year, and paper title.
-3. Official Codeforces API & Editorials — verified problem metadata, constraints, and canonical tags.
+3. Official Codeforces API & Editorials (`https://codeforces.com/apiHelp`), Luogu (`https://www.luogu.com.cn/`), and QOJ (`https://qoj.ac/`) — verified problem metadata, constraints, difficulty/ratings, and canonical tags.
 4. International Cross-Checks (CP-Algorithms, USACO Guide) — only to supplement/cross-verify.
+
+Strictly follow `SPEC.md` §3 GitHub Flavored Markdown (GFM) Compliance in `{research_rel}`:
+- Repository-relative links or `https://` URLs only (never `file:///`).
+- Display equations MUST use fenced ```` ```math ```` blocks surrounded by blank lines (never `$$`).
+- Inline math containing `_`, `*`, `{{`, `}}`, `\\`, or `|` MUST use GitHub's `$`...`$` backtick inline math syntax; never wrap `$` directly with `**` or `*`, and never place math inside raw HTML tags like `<summary>`.
+- Tables MUST have blank lines before/after, consistent column counts, and zero unescaped `|` inside cells (use `\\lvert ... \\rvert` or `\\mid` in math, `\\|` in text).
+- Every fenced code block MUST specify a language identifier and be properly closed.
 
 Save raw cited research notes to `{research_rel}` (overwrite if refreshing).
 Return the saved file path, OI Wiki URLs found, Chinese papers cited, and a concise summary.""",
@@ -200,10 +482,17 @@ author_instructions = (
     "3. Formal Theory & Proofs (OI Wiki + Chinese National Team papers)\n"
     "4. Variants, Extensions & Constant-Factor Optimizations\n"
     "5. Idiomatic Reference Implementation (`C++23`) & Pitfall Guardrails\n"
-    "6. Curated Topic Problemset (6-10+ unsolved problems across Foundational / Core Target Band / Stretch tiers, "
-    "strictly excluding `solved_problem_ids` from `data/cf_profile.json`, each with ID & direct URL, Rating, "
-    "Variant/Sub-technique, and 1-line non-spoiler hint)\n"
-    "7. Primary Source Citations\n"
+    "6. Curated Topic Problemset (6-10+ unsolved problems sourced across Codeforces, Luogu "
+    "(`https://www.luogu.com.cn/`), and QOJ (`https://qoj.ac/`), strictly excluding all Codeforces "
+    "IDs in `solved_problem_ids` from `data/cf_profile.json`, organized into Foundational / Core "
+    "Target Band / Stretch tiers, each with Platform & Problem ID with direct URL, Rating / Difficulty, "
+    "Specific Variant / Sub-technique Tested, and 1-line non-spoiler starting hint)\n"
+    "7. Primary Source Citations (OI Wiki, Chinese National Team papers, Codeforces / Luogu / QOJ)\n"
+    f"Strictly enforce `SPEC.md` §3 GitHub Flavored Markdown (GFM) Compliance in BOTH `{report_rel}` "
+    f"and `{research_rel}`: repo-relative or `https://` links only (no `file:///`), fenced ```` ```math ```` "
+    "blocks for display equations (never `$$`), `$`...`$` syntax for inline math containing `_`, `*`, "
+    "`{`, `}`, `\\`, or `|`, no emphasis touching `$`, no LaTeX inside raw HTML tags, blank-line-separated "
+    "tables with zero unescaped `|` inside cells, and language-tagged closed code fences.\n"
     "Before finishing each turn:\n"
     "- Compile-test the `C++23` reference code using `g++ -std=c++23` or `clang++ -std=c++23` writing any "
     "temporary binary strictly to `/tmp` (never leave binaries in the workspace).\n"
@@ -390,8 +679,102 @@ Instructions:
 
 del author
 
+# ---------------------------------------------------------------------------
+# Phase 4: Post-Verification Vietnamese Localization (`translation` skill)
+# ---------------------------------------------------------------------------
+localized_vi = False
+translation_issues: list[str] = []
+
+if passed and translate_vi:
+    phase("Vietnamese Localization")
+    en_report_text = report_rel.read_text(encoding="utf-8")
+    en_research_text = research_rel.read_text(encoding="utf-8")
+    en_report_problems = extract_all_problem_ids(en_report_text)
+    en_report_urls = extract_https_urls(en_report_text)
+    en_research_urls = extract_https_urls(en_research_text)
+
+    TRANSLATION_SCHEMA = {
+        "type": "object",
+        "properties": {
+            "report_path": {"type": "string"},
+            "research_path": {"type": "string"},
+            "cpp23_compiled": {"type": "boolean"},
+            "gfm_verified": {"type": "boolean"},
+            "summary": {"type": "string"},
+        },
+        "required": ["report_path", "research_path", "cpp23_compiled", "gfm_verified", "summary"],
+    }
+
+    translator_instructions = (
+        "You are the Technical Vietnamese Localizer for Codefores-SuggestedAlgorithmSystem. "
+        "Read `SPEC.md` (§2.6, §3 GFM Compliance, Milestone 4) and `.agents/skills/translation/SKILL.md` "
+        "before editing. Rewrite BOTH `{report_rel}` and `{research_rel}` into natural, technically "
+        "precise Vietnamese using a consistent competitive programming glossary.\n"
+        "Strict preservation rules:\n"
+        "- Preserve 100% of mathematical proofs, equations, complexity bounds, citations, author/paper "
+        "titles, `https://` URLs, repository-relative links, problem IDs (Codeforces/Luogu/QOJ), and "
+        "`C++23` code semantics.\n"
+        "- Maintain full `SPEC.md` §3 GitHub Flavored Markdown (GFM) compliance (fenced ```` ```math ```` "
+        "display blocks, no `$$`, `$`...`$` inline math for special characters, no `file:///`, no emphasis "
+        "touching `$`, no LaTeX in raw HTML, blank-line-separated tables with zero unescaped `|` in cells).\n"
+        "- Re-compile-test the `C++23` reference code with `-std=c++23` to `/tmp` after translation "
+        "(leave zero binaries in the workspace)."
+    ).format(report_rel=report_rel, research_rel=research_rel)
+    translator = agent(translator_instructions, role="Vietnamese Translator")
+
+    trans_feedback = (
+        f"Translate the verified English report `{report_rel}` and research notes `{research_rel}` "
+        "into natural, technically precise Vietnamese per `SPEC.md` §2.6 and Milestone 4."
+    )
+
+    for t_iter in range(1, max_translation_iters + 1):
+        trans_result = await translator(
+            f"""Target files to localize in place:
+- Report: `{report_rel}`
+- Research notes: `{research_rel}`
+
+Instructions / issues to address:
+{trans_feedback}
+
+Preserve all proofs, equations, URLs, problem IDs, GFM formatting, and C++23 code semantics.
+Run C++23 compilation verification to `/tmp` and return exact results.""",
+            schema=TRANSLATION_SCHEMA,
+        )
+        trans_ok, trans_failures = verify_translation_preservation(
+            research_path=research_rel,
+            report_path=report_rel,
+            solved_ids=solved_problem_ids,
+            expected_report_problems=en_report_problems,
+            expected_report_urls=en_report_urls,
+            expected_research_urls=en_research_urls,
+        )
+        log(
+            f"[Vi Iter {t_iter}] Translator finished: cpp23_compiled={trans_result['cpp23_compiled']} "
+            f"gfm_verified={trans_result['gfm_verified']} det_failures={len(trans_failures)}"
+        )
+        if trans_result["cpp23_compiled"] and trans_ok:
+            localized_vi = True
+            translation_issues = []
+            log(f"Vietnamese localization verified on iteration {t_iter}.")
+            break
+
+        translation_issues = list(trans_failures)
+        if not trans_result["cpp23_compiled"]:
+            translation_issues.insert(0, "C++23 reference code failed to compile after Vietnamese localization.")
+        trans_feedback = "Fix the following post-translation verification failures:\n" + "\n".join(
+            f"- {item}" for item in translation_issues
+        )
+
+    del translator
+
 phase("Result")
-status = "PASSED" if passed else "MAX_ITERS_REACHED"
+if not passed:
+    status = "MAX_ITERS_REACHED"
+elif translate_vi and not localized_vi:
+    status = "TRANSLATION_CHECK_FAILED"
+else:
+    status = "PASSED"
+
 print(
     {
         "status": status,
@@ -403,5 +786,7 @@ print(
         "final_score": last_judge["weighted_score"] if last_judge else None,
         "final_verdict": last_judge["verdict"] if last_judge else None,
         "remaining_issues": last_judge["issues"] if last_judge else [],
+        "localized_vi": localized_vi,
+        "translation_issues": translation_issues,
     }
 )
