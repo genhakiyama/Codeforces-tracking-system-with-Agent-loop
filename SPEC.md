@@ -27,6 +27,8 @@ When the user commands **`/give me report`** (or **`/give-me-report`**, optional
 6. **Vietnamese Localization (`translation` skill — `.agents/skills/translation/SKILL.md`):**
    - After the English report and research notes pass Milestone 3 verification and judging, invoke the `translation` skill to rewrite both `docs/reports/<YYYY-MM-DD>-<slug>.md` and `docs/research/<slug>.md` into natural, technically precise Vietnamese.
    - Re-verify GFM compliance, `C++23` compilation, intact citations/URLs, and zero solved-problem overlap after translation.
+7. **Commit & Push to GitHub:**
+   - After Milestone 4 post-translation verification passes, stage only the generated files under `docs/` (`docs/reports/<YYYY-MM-DD>-<slug>.md` and `docs/research/<slug>.md`) — never staging `data/`, `.env`, caches, or build artifacts — create a clear commit, and push to `origin/main` so GitHub Pages (`.github/workflows/deploy-pages.yml`) publishes the updated docs.
 
 ## 3. Report Depth & Required Sections
 Every `/give me report` output must explain the topic **in depth** (not surface-level summaries) and include:
@@ -75,6 +77,11 @@ Every committed Markdown file (`docs/reports/<YYYY-MM-DD>-<slug>.md` and `docs/r
 - [x] After the English version passes Milestone 3 deterministic verification and judging, invoke the `translation` skill (`.agents/skills/translation/SKILL.md`) to rewrite `docs/reports/<YYYY-MM-DD>-<slug>.md` into natural, technically precise Vietnamese using a consistent competitive programming glossary.
 - [x] Preserve 100% of mathematical proofs, equations, citations, URLs, repo-relative links, problem IDs, and `C++23` code semantics during translation.
 - [x] Re-run GFM compliance, `C++23` compilation, and `solved_problem_ids` exclusion checks on the Vietnamese outputs before finalizing.
+
+### Milestone 5: Commit to GitHub
+- [ ] After Milestone 4 verification passes, stage only the verified report and research files inside `docs/` (`docs/reports/<YYYY-MM-DD>-<slug>.md` and `docs/research/<slug>.md`), verifying that no ignored/local files (`data/`, `.env`, `.venv/`, `node_modules/`, caches) are included.
+- [ ] Commit the changes with a concise, descriptive commit message referencing the generated report topic/slug.
+- [ ] Push the commit to GitHub (`origin/main`) to persist the report and trigger automatic GitHub Pages deployment via `.github/workflows/deploy-pages.yml`.
 
 ## 5. Non-Goals / Constraints
 - No web server or frontend application is required; this is an agent-driven research and reporting system.

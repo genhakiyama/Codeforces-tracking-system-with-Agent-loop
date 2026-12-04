@@ -1,387 +1,387 @@
-# Non-Classical ("Weird") Approaches to Classical Competitive Programming Problems
+# Các Cách Tiếp cận Phi Cổ điển ("Lạ") cho những Bài toán Lập trình Thi đấu Kinh điển
 
-- **Date:** 2026-12-04
-- **Target Account:** `Raiden_Shougun` (Rating `1764`, Expert; Recommended Practice Band `1800–2000`; Preferred Language `C++23`)
-- **Primary Research Notes:** [some-other-weird-approachs-of-classical-problems.md](../research/some-other-weird-approachs-of-classical-problems.md)
+- **Ngày biên soạn:** 2026-12-04
+- **Tài khoản mục tiêu:** `Raiden_Shougun` (Rating `1764`, Expert; Dải luyện tập khuyến nghị `1800–2000`; Ngôn ngữ ưu tiên `C++23`)
+- **Ghi chú nghiên cứu nguồn gốc:** [some-other-weird-approachs-of-classical-problems.md](../research/some-other-weird-approachs-of-classical-problems.md)
 
 ---
 
-## 1. Executive Context & Personalization
+## 1. Bối cảnh Tổng quan & Cá nhân hóa
 
-### Why Non-Classical Paradigms Matter for `Raiden_Shougun`
+### Tại sao các Mô hình Tư duy Phi Cổ điển Quan trọng với `Raiden_Shougun`
 
-Your Codeforces profile (`1764` Expert, climbing `+524` rating across your last five rounds, with solves already reaching `2400–3100` in math and constructive problems) exhibits a distinct structural asymmetry:
+Hồ sơ Codeforces của bạn (`1764` Expert, tăng `+524` rating trong năm vòng gần nhất, với các bài đã AC đạt tới ngưỡng `2400–3100` ở mảng toán học và xây dựng) thể hiện một sự bất đối xứng cấu trúc rất rõ rệt:
 
-- **High mathematical & ad-hoc ceiling:** Your top solved tags are `greedy` (29), `math` (25), `constructive algorithms` (18), `data structures` (14), `brute force` (13), and `dp` (11).
-- **Under-practiced algorithmic infrastructure:** Your weakest core tags are `segment trees` (0), `shortest paths` (1), `bitmasks` (2), `dsu` (2), `divide and conquer` (2), `implementation` (3), `strings` (3), and `graphs` (5).
-- **Verdict profile:** `WRONG_ANSWER` accounts for `52` of `126` submissions (`41.3%`), far exceeding `TIME_LIMIT_EXCEEDED` (`4`) and `RUNTIME_ERROR` (`4`).
+- **Trần tư duy toán học & ad-hoc rất cao:** Các tag bạn giải nhiều nhất là `greedy` (29), `math` (25), `constructive algorithms` (18), `data structures` (14), `brute force` (13), và `dp` (11).
+- **Hạ tầng thuật toán cốt lõi còn ít luyện tập:** Các tag nền tảng yếu nhất của bạn gồm `segment trees` (0), `shortest paths` (1), `bitmasks` (2), `dsu` (2), `divide and conquer` (2), `implementation` (3), `strings` (3), và `graphs` (5).
+- **Hồ sơ phán quyết:** `WRONG_ANSWER` chiếm `52` trên `126` lượt nộp (`41.3%`), vượt xa `TIME_LIMIT_EXCEEDED` (`4`) và `RUNTIME_ERROR` (`4`).
 
-In the `1800–2400` band, many problems are disguised as heavyweight classical data-structure or graph tasks (Persistent Segment Trees, 2D Trees, Dynamic Connectivity, Edmonds' Blossom, Dynamic Suffix Automata, or $`O(n^2)`$ DP/graphs). Implementing those classical structures under contest pressure is both slow and a prime source of `WRONG_ANSWER` bugs.
+Trong dải `1800–2400`, rất nhiều bài toán được ngụy trang như các bài cấu trúc dữ liệu hay đồ thị kinh điển nặng nề (Persistent Segment Tree, Cây 2D, Dynamic Connectivity, Edmonds' Blossom, Dynamic Suffix Automaton, hoặc Quy hoạch động/đồ thị $`O(n^2)`$). Cài đặt những cấu trúc cổ điển đó dưới áp lực phòng thi vừa chậm vừa là nguồn phát sinh chính của lỗi `WRONG_ANSWER`.
 
-**Non-classical ("weird") approaches** turn your mathematical strength directly into a weapon against your weak tags: they reframe a classical problem along an alternate axis (time, degree order, bitwise word-parallelism, convex duality, or linear algebra), replacing 120-line structures with 15–45 lines of clean `C++23` code.
+**Các cách tiếp cận phi cổ điển ("lạ")** biến trực tiếp thế mạnh toán học của bạn thành vũ khí lấp đầy các tag yếu: chúng xoay trục mô hình hóa của bài toán kinh điển sang một chiều khác (trục thời gian, thứ tự bậc, song song hóa từng word bit, đối ngẫu lồi, hoặc đại số tuyến tính), thay thế các cấu trúc 120 dòng bằng 15–45 dòng mã `C++23` sạch sẽ.
 
-### Classical vs. Non-Classical Paradigm Map
+### Bản đồ So sánh Tư duy Cổ điển vs. Phi Cổ điển
 
-| Classical Problem | Standard Heavy Approach | Non-Classical ("Weird") Approach | Complexity Shift | Weak Tags Strengthened |
+| Bài toán Kinh điển | Cách tiếp cận Cổ điển Nặng | Cách tiếp cận Phi Cổ điển ("Lạ") | Dịch chuyển Độ phức tạp | Tag Yếu được Củng cố |
 | --- | --- | --- | --- | --- |
-| Dynamic $`k`$-th smallest / multi-threshold | 2D Tree / Persistent SegTree | **Parallel Binary Search (整体二分)** | $`O(N \log^2 N)`$ space $`\to O(N)`$ space | `divide and conquer` |
-| 3D partial order / 1D-1D DP | Nested Fenwick / SegTree | **CDQ Divide & Conquer** | $`O(N \log^2 N)`$ space $`\to O(N)`$ space | `divide and conquer` |
-| Dynamic graph connectivity / bipartiteness | Online LCT / Euler Tour Tree | **Segment Tree on Time + Rollback DSU** | Complex online $`\to O((Q + M \log T)\log N)`$ offline | `segment trees`, `dsu`, `graphs` |
-| Sliding-window non-invertible aggregate (`gcd`, matrix, DP) | Segment Tree / Sparse Table | **Two-Stack Queue (SWAG)** | $`O(N \log N) \to O(N)`$ | `data structures`, `implementation` |
-| Triangle ($`C_3`$) & 4-cycle ($`C_4`$) counting | $`O(n^3)`$ or $`O(nm)`$ | **Degree-Oriented DAG** | $`O(nm) \to O(m \sqrt{m})`$ | `graphs` |
-| Implicit complete-graph MST (e.g., Xor-MST) | Kruskal $`O(n^2 \log n)`$ | **Borůvka + 0-1 Trie Recursion** | $`O(n^2 \log n) \to O(n \log n \log A)`$ | `dsu`, `bitmasks`, `graphs` |
-| Range-edge shortest paths | $`O(n^2)`$ edge expansion | **Segment-Tree-Optimized Graph** | $`O(n^2) \to O((n + m \log n)\log n)`$ | `segment trees`, `shortest paths` |
-| General graph maximum matching | Edmonds' Blossom | **Tutte Matrix + Schwartz–Zippel** | 120-line Blossom $`\to`$ 15-line $`O(n^3)`$ rank | `graphs`, `math` |
-| Exact-$`k`$ selection / 2D $`L_1`$ DP | $`O(nk)`$ or $`O(n^2)`$ DP | **WQS Binary Search / Slope Trick** | $`O(nk) \to O(n \log V)`$ / $`O(n \log n)`$ | `dp`, `binary search` |
-| Subset Sum / LCS / Dynamic Substring Match | $`O(NS)`$, $`O(NM)`$, Dynamic SAM | **Bitset Binary-Split / Hyyrö LCS / Shift-And** | Word-parallel $`1/w`$ ($`w = 64`$) | `bitmasks`, `strings`, `dp` |
+| Tìm nhỏ thứ $`k`$ động / đa ngưỡng | Cây 2D / Persistent SegTree | **Tìm kiếm Nhị phân Song song (整体二分)** | Bộ nhớ $`O(N \log^2 N) \to O(N)`$ | `divide and conquer` |
+| Thứ tự bộ phận 3D / DP 1D-1D | Fenwick / SegTree lồng nhau | **Chia để trị CDQ** | Bộ nhớ $`O(N \log^2 N) \to O(N)`$ | `divide and conquer` |
+| Liên thông động / hai phía động | LCT / Euler Tour Tree online | **Segment Tree trên Thời gian + Rollback DSU** | Online phức tạp $`\to O((Q + M \log T)\log N)`$ offline | `segment trees`, `dsu`, `graphs` |
+| Gộp cửa sổ trượt không khả nghịch (`gcd`, ma trận, DP) | Segment Tree / Sparse Table | **Hàng đợi Hai Ngăn xếp (SWAG)** | $`O(N \log N) \to O(N)`$ | `data structures`, `implementation` |
+| Đếm tam giác ($`C_3`$) & chu trình 4 ($`C_4`$) | $`O(n^3)`$ hoặc $`O(nm)`$ | **DAG Định hướng theo Bậc** | $`O(nm) \to O(m \sqrt{m})`$ | `graphs` |
+| MST đồ thị đầy đủ ẩn (vd: Xor-MST) | Kruskal $`O(n^2 \log n)`$ | **Borůvka + Đệ quy 0-1 Trie** | $`O(n^2 \log n) \to O(n \log n \log A)`$ | `dsu`, `bitmasks`, `graphs` |
+| Đường đi ngắn nhất có cạnh đoạn | Trải $`O(n^2)`$ cạnh | **Dựng Đồ thị Tối ưu bằng Segment Tree** | $`O(n^2) \to O((n + m \log n)\log n)`$ | `segment trees`, `shortest paths` |
+| Ghép cặp cực đại đồ thị tổng quát | Edmonds' Blossom | **Ma trận Tutte + Schwartz–Zippel** | 120 dòng Blossom $`\to`$ 15 dòng tính hạng $`O(n^3)`$ | `graphs`, `math` |
+| Chọn đúng $`k`$ phần tử / DP $`L_1`$ 2D | DP $`O(nk)`$ hoặc $`O(n^2)`$ | **WQS Binary Search / Slope Trick** | $`O(nk) \to O(n \log V)`$ / $`O(n \log n)`$ | `dp`, `binary search` |
+| Subset Sum / LCS / Khớp xâu Động | $`O(NS)`$, $`O(NM)`$, Dynamic SAM | **Bitset Tách Nhị phân / Hyyrö LCS / Shift-And** | Song song hóa word $`1/w`$ ($`w = 64`$) | `bitmasks`, `strings`, `dp` |
 
 ---
 
-## 2. Progressive Intuition (Hint-First Paradigm Shifts)
+## 2. Trực giác Dẫn dắt (Gợi ý Từng bước để Chuyển đổi Góc nhìn)
 
-Before formal proofs, build the mental trigger for recognizing when a classical wall collapses under a weird reframing.
+Trước khi bước vào các chứng minh hình thức, hãy rèn phản xạ nhận diện thời điểm một "bức tường cổ điển" sụp đổ dưới một cách nhìn khác.
 
-### Case Study 1: Dynamic Bipartiteness with Edge Deletions (`CF 813F` / `Luogu P5787`)
+### Tình huống 1: Kiểm tra Đồ thị Hai phía Động có Xóa cạnh (`CF 813F` / `Luogu P5787`)
 
-- **Problem:** Maintain an undirected graph under edge insertions and deletions; after each update, report whether the graph is bipartite.
-- **Classical Wall:** DSU easily tracks bipartiteness under insertions (using a parity-weighted or 2-copy DSU), but DSU cannot delete an arbitrary edge.
-- **Hint 1 (Change the Axis):** Instead of asking "which edges exist at time $`t`$?", ask "for which time interval $`[l_e, r_e]`$ does edge $`e`$ exist?"
-- **Hint 2 (Decompose Time, Not Graph):** Every interval $`[l_e, r_e]`$ decomposes into at most $`2\lceil \log_2 T \rceil`$ nodes of a Segment Tree built over timestamps $`1 \dots T`$.
-- **Paradigm Shift:** A DFS over the time Segment Tree only ever *adds* edges going down and *undoes the most recent edge* (LIFO stack order) going back up. Arbitrary deletions vanish and become simple stack rollbacks!
+- **Bài toán:** Duy trì một đồ thị vô hướng qua các thao tác thêm cạnh và xóa cạnh; sau mỗi cập nhật, cho biết đồ thị hiện tại có phải là đồ thị hai phía hay không.
+- **Bức tường cổ điển:** DSU dễ dàng kiểm tra tính hai phía khi chỉ có thao tác thêm cạnh (dùng DSU có trọng số chẵn lẻ hoặc DSU nhân đôi 2 bản sao), nhưng DSU không thể xóa một cạnh bất kỳ.
+- **Gợi ý 1 (Đổi trục quan sát):** Thay vì hỏi "những cạnh nào tồn tại tại thời điểm $`t`$?", hãy hỏi "cạnh $`e`$ tồn tại trên khoảng thời gian $`[l_e, r_e]`$ nào?"
+- **Gợi ý 2 (Phân rã Thời gian, không Phân rã Đồ thị):** Mọi đoạn thời gian $`[l_e, r_e]`$ đều phân rã thành tối đa $`2\lceil \log_2 T \rceil`$ nút trên một Segment Tree dựng trên các mốc thời gian $`1 \dots T`$.
+- **Bước nhảy tư duy:** Một phép DFS trên Segment Tree thời gian chỉ bao giờ *thêm* cạnh khi đi xuống và *hoàn tác đúng cạnh vừa thêm gần nhất* (thứ tự ngăn xếp LIFO) khi quay lui lên. Thao tác xóa tùy ý biến mất hoàn toàn và trở thành thao tác hoàn tác ngăn xếp đơn giản!
 
-### Case Study 2: Longest Subarray with Range `gcd > 1` (`CF 1548B`)
+### Tình huống 2: Đoạn con Liên tiếp Dài nhất có `gcd > 1` (`CF 1548B`)
 
-- **Problem:** Given $`a_1, \dots, a_n`$, find the longest contiguous subarray where all elements share a common remainder modulo some $`m \ge 2`$ (equivalently, the longest subarray of $`d_i = |a_{i+1} - a_i|`$ with $`\gcd > 1`$).
-- **Classical Wall:** Two pointers shrink from the left, but `gcd` has no inverse—you cannot "divide out" $`d_l`$ from $`\gcd(d_l, \dots, d_r)`$, so most contestants default to a Sparse Table or Segment Tree ($`O(n \log n)`$ time, plus $`\log A`$ for GCD).
-- **Hint 1 (Split the Window):** If a window $`[l, r]`$ is split at an internal pivot $`p`$ into $`[l, p]`$ and $`[p+1, r]`$, then $`\gcd(d_l, \dots, d_r) = \gcd(\text{suffix\_gcd}(l..p),\ \text{prefix\_gcd}(p+1..r))`$.
-- **Hint 2 (Amortized Pivot Rebuild):** Maintain $`[p+1, r]`$ in a back stack `S_in` and $`[l, p]`$ in a front stack `S_out`. Popping $`l`$ just pops `S_out`. Only when `S_out` becomes empty do you pour `S_in` into `S_out`, moving the pivot to $`r`$.
-- **Paradigm Shift:** Every element moves from `S_in` to `S_out` at most once. You get a $`O(n)`$-merge sliding window for *any* associative semigroup (GCD, matrix multiplication, 0/1 knapsack DP vector, linear basis).
+- **Bài toán:** Cho dãy $`a_1, \dots, a_n`$, tìm đoạn con liên tiếp dài nhất sao cho mọi phần tử trong đoạn có cùng số dư khi chia cho một số $`m \ge 2`$ nào đó (tương đương đoạn con dài nhất của dãy hiệu $`d_i = |a_{i+1} - a_i|`$ có $`\gcd > 1`$).
+- **Bức tường cổ điển:** Hai con trỏ thu hẹp từ đầu trái, nhưng `gcd` không có phần tử nghịch đảo — bạn không thể "chia bỏ" $`d_l`$ khỏi $`\gcd(d_l, \dots, d_r)`$, nên đa số thí sinh mặc định dùng Sparse Table hoặc Segment Tree (thời gian $`O(n \log n)`$, nhân thêm $`\log A`$ của GCD).
+- **Gợi ý 1 (Tách cửa sổ tại một chốt):** Nếu cửa sổ $`[l, r]`$ được tách tại một điểm chốt nội bộ $`p`$ thành $`[l, p]`$ và $`[p+1, r]`$, thì $`\gcd(d_l, \dots, d_r) = \gcd(\text{suffix\_gcd}(l..p),\ \text{prefix\_gcd}(p+1..r))`$.
+- **Gợi ý 2 (Tái dựng chốt khấu hao):** Duy trì $`[p+1, r]`$ trong ngăn xếp sau `S_in` và $`[l, p]`$ trong ngăn xếp trước `S_out`. Bỏ phần tử $`l`$ chỉ cần pop `S_out`. Chỉ khi `S_out` rỗng ta mới đổ toàn bộ `S_in` sang `S_out`, dời chốt tới $`r`$.
+- **Bước nhảy tư duy:** Mỗi phần tử di chuyển từ `S_in` sang `S_out` tối đa đúng một lần. Bạn nhận được cửa sổ trượt tốn $`O(n)`$ phép gộp cho *mọi* nửa nhóm có tính kết hợp (GCD, nhân ma trận, vector DP cái túi 0/1, cơ sở tuyến tính).
 
-### Case Study 3: Complete-Graph Xor-MST (`CF 888G`)
+### Tình huống 3: Xor-MST trên Đồ thị Đầy đủ (`CF 888G`)
 
-- **Problem:** Given $`n \le 2 \cdot 10^5`$ integers $`a_i < 2^{30}`$, find the MST of the complete graph where edge $`(u, v)`$ has weight $`a_u \oplus a_v`$.
-- **Classical Wall:** There are $`\binom{n}{2} \approx 2 \cdot 10^{10}`$ edges; Kruskal and Prim cannot even enumerate them.
-- **Hint 1 (Switch MST Algorithms):** Borůvka's algorithm never sorts all edges—it only asks each component for its single cheapest outgoing edge, repeating for at most $`\lceil \log_2 n \rceil`$ rounds.
-- **Hint 2 (Bitwise Cut Separation):** Insert all $`a_i`$ into a 0-1 Trie. At the highest bit $`b`$ where both the `0`-branch $`L`$ and `1`-branch $`R`$ are non-empty, *every* edge inside $`L`$ or inside $`R`$ has weight $`< 2^b`$, whereas *every* edge crossing between $`L`$ and $`R`$ has weight $`\ge 2^b`$.
-- **Paradigm Shift:** By the MST Cut Property, the optimal MST must connect $`L`$ internally, connect $`R`$ internally, and add **exactly one** minimum-weight crossing edge between $`L`$ and $`R`$. Querying the smaller subtree into the larger subtree's Trie solves the entire MST in $`O(n \log n \log A)`$ without even running explicit DSU rounds!
+- **Bài toán:** Cho $`n \le 2 \cdot 10^5`$ số nguyên $`a_i < 2^{30}`$, tìm MST của đồ thị đầy đủ mà cạnh $`(u, v)`$ có trọng số $`a_u \oplus a_v`$.
+- **Bức tường cổ điển:** Có tới $`\binom{n}{2} \approx 2 \cdot 10^{10}`$ cạnh; Kruskal và Prim thậm chí không thể liệt kê hết các cạnh.
+- **Gợi ý 1 (Đổi thuật toán MST):** Thuật toán Borůvka không bao giờ sắp xếp toàn bộ tập cạnh — nó chỉ yêu cầu mỗi thành phần liên thông tìm duy nhất cạnh nhẹ nhất đi ra ngoài thành phần đó, lặp tối đa $`\lceil \log_2 n \rceil`$ vòng.
+- **Gợi ý 2 (Tách lát cắt theo bit):** Chèn toàn bộ $`a_i`$ vào một 0-1 Trie. Tại bit cao nhất $`b`$ mà cả nhánh `0` ($`L`$) lẫn nhánh `1` ($`R`$) đều khác rỗng, *mọi* cạnh nội bộ trong $`L`$ hoặc trong $`R`$ đều có trọng số $`< 2^b`$, trong khi *mọi* cạnh bắc ngang giữa $`L`$ và $`R`$ đều có trọng số $`\ge 2^b`$.
+- **Bước nhảy tư duy:** Theo Tính chất Lát cắt (Cut Property) của MST, cây khung tối ưu bắt buộc phải nối thông nội bộ $`L`$, nối thông nội bộ $`R`$, và thêm **đúng một** cạnh bắc ngang nhẹ nhất giữa $`L`$ và $`R`$. Truy vấn cây con nhỏ hơn vào Trie của cây con lớn hơn giải trọn bài MST trong $`O(n \log n \log A)`$ mà thậm chí không cần chạy các vòng DSU tường minh!
 
-### Case Study 4: Exact-$`k`$ Constraints & Word-Parallel DP
+### Tình huống 4: Ràng buộc Đúng $`k`$ Phần tử & Quy hoạch động Song song hóa Word
 
-- **WQS Binary Search (Aliens Trick):** When a DP forces "choose *exactly* $`k`$ segments" ($`O(nk)`$), ask: *is the optimal cost $`g(k)`$ convex in $`k`$?* If so, drop the $`k`$-dimension and charge a tax $`\lambda`$ per segment. Binary searching $`\lambda`$ turns an $`O(nk)`$ DP into $`O(n \log V)`$.
-- **Bit-Parallelism:** When a DP table has boolean entries or $`\{0, 1\}`$ adjacent differences (Subset Sum, LCS, Dynamic Substring Matching), pack 64 states into a single `uint64_t` and let CPU bitwise/arithmetic instructions (including binary carry/borrow propagation!) transition 64 states in one clock cycle.
+- **Tìm kiếm Nhị phân WQS (Aliens Trick):** Khi một bài DP bắt buộc "chọn *đúng* $`k`$ đoạn" ($`O(nk)`$), hãy hỏi: *chi phí tối ưu $`g(k)`$ có lồi theo $`k`$ không?* Nếu có, hãy bỏ chiều $`k`$ và đánh thuế $`\lambda`$ lên mỗi đoạn được chọn. Tìm kiếm nhị phân theo $`\lambda`$ đưa DP $`O(nk)`$ về $`O(n \log V)`$.
+- **Song song hóa Bit (Bit-Parallelism):** Khi bảng DP chỉ mang giá trị boolean hoặc sai phân kề thuộc $`\{0, 1\}`$ (Subset Sum, LCS, Khớp xâu Động), hãy nén 64 trạng thái vào một `uint64_t` và để các lệnh bit/số học của CPU (bao gồm cả lan truyền bit nhớ/mượn nhị phân!) chuyển 64 trạng thái trong một chu kỳ xung nhịp.
 
 ---
 
-## 3. Formal Theory & Proofs
+## 3. Lý thuyết Hình thức & Chứng minh
 
-### 3.1 Offline Dimension & Deletion Elimination
+### 3.1 Khử Chiều & Triệt tiêu Thao tác Xóa bằng Kỹ thuật Offline
 
-#### A. Parallel Binary Search (整体二分)
+#### A. Tìm kiếm Nhị phân Song song (Parallel Binary Search / 整体二分)
 
-> **Primary Sources:** OI Wiki (`misc/parallel-binsearch/`); 许昊然 (2013), *《浅谈数据结构题的几个非经典解法》* (IOI 2013 Chinese National Team Paper Collection).
+> **Nguồn gốc:** OI Wiki (`misc/parallel-binsearch/`); 许昊然 (2013), *《浅谈数据结构题的几个非经典解法》* (Tuyển tập Luận văn Đội tuyển Quốc gia Trung Quốc IOI 2013).
 
-**Definition.** Given a sequence of modifications and $`Q`$ offline queries whose answers lie in a value domain $`[L, R]`$, Parallel Binary Search solves all queries simultaneously via a recursive procedure `solve(L, R, ops)` where `ops` contains the subset of operations and queries whose answers are known to lie in $`[L, R]`$.
+**Định nghĩa.** Cho một chuỗi các phép cập nhật và $`Q`$ truy vấn offline có đáp án nằm trong miền giá trị $`[L, R]`$, Tìm kiếm Nhị phân Song song giải đồng thời mọi truy vấn qua thủ tục đệ quy `solve(L, R, ops)`, trong đó `ops` chứa tập con các thao tác và truy vấn có đáp án chắc chắn nằm trong $`[L, R]`$.
 
-**Theorem 3.1 (Five Necessary Conditions — 许昊然 2013 / OI Wiki).** Parallel Binary Search is valid if and only if:
-1. Each query's decision predicate is monotonic over $`[L, R]`$.
-2. Contributions of distinct modifications to a query's predicate are mutually independent.
-3. Each modification's contribution is a fixed quantity independent of the current guess `mid`.
-4. Contributions are commutative and associative (additive).
-5. Queries may be answered offline.
+**Định lý 3.1 (Năm Điều kiện Cần — 许昊然 2013 / OI Wiki).** Tìm kiếm Nhị phân Song song hợp lệ khi và chỉ khi:
+1. Vị từ quyết định của từng truy vấn là đơn điệu trên $`[L, R]`$.
+2. Đóng góp của các phép cập nhật khác nhau vào vị từ của một truy vấn là độc lập lẫn nhau.
+3. Đóng góp của mỗi phép cập nhật là đại lượng cố định, không phụ thuộc vào giá trị đoán hiện tại `mid`.
+4. Các đóng góp có tính giao hoán và kết hợp (tính cộng).
+5. Các truy vấn có thể trả lời offline.
 
-**Complexity Proof & Critical Invariant.** Let `solve(L, R, ops)` process `mid = (L + R) / 2`. We scan `ops` in chronological order:
-- Modifications with value $`\le \text{mid}`$ are applied to a 1D Fenwick Tree and placed into `left_ops`; others go into `right_ops`.
-- Queries are evaluated against the Fenwick Tree; those satisfied go into `left_ops`, while unsatisfied ones subtract the left-side contribution from their target $`k`$ and go into `right_ops`.
-- **Mandatory Undo Invariant:** Before recursing, undo *only* the modifications applied in this call (never `memset` the full Fenwick Tree of size $`N`$!).
+**Chứng minh Độ phức tạp & Bất biến Sống còn.** Xét lời gọi `solve(L, R, ops)` với `mid = (L + R) / 2`. Ta duyệt `ops` theo đúng thứ tự thời gian:
+- Các phép cập nhật có giá trị $`\le \text{mid}`$ được áp dụng lên Fenwick Tree 1D và đẩy vào `left_ops`; các cập nhật còn lại đẩy vào `right_ops`.
+- Các truy vấn được kiểm tra trên Fenwick Tree; những truy vấn thỏa mãn đi vào `left_ops`, còn những truy vấn chưa thỏa mãn trừ đi đóng góp của nửa trái khỏi mục tiêu $`k`$ rồi đi vào `right_ops`.
+- **Bất biến Hoàn tác Bắt buộc:** Trước khi đệ quy, chỉ hoàn tác *đúng* các cập nhật đã áp dụng trong lời gọi này (tuyệt đối không `memset` toàn bộ Fenwick Tree kích thước $`N`$!).
 
-Let $`S = |\text{ops}|`$ at a recursion node. The work done at that node is $`O(S \log N)`$. Since every operation/query is partitioned into strictly one of `left_ops` or `right_ops`, the sum of $`S`$ across all nodes at any recursion depth $`d`$ is at most $`N + Q`$. With recursion depth $`\lceil \log_2(V + 1) \rceil`$ (where $`V = R - L + 1`$), total time is:
+Gọi $`S = |\text{ops}|`$ tại một nút đệ quy. Khối lượng công việc tại nút đó là $`O(S \log N)`$. Do mọi thao tác/truy vấn được phân hoạch chặt vào đúng một trong hai tập `left_ops` hoặc `right_ops`, tổng giá trị $`S`$ trên tất cả các nút ở bất kỳ độ sâu đệ quy $`d`$ nào đều không vượt quá $`N + Q`$. Với độ sâu đệ quy $`\lceil \log_2(V + 1) \rceil`$ (trong đó $`V = R - L + 1`$), tổng thời gian là:
 
 ```math
 T(N, Q, V) = \sum_{d=0}^{\lceil \log_2 V \rceil} O\bigl((N + Q) \log N\bigr) = O\bigl((N + Q) \log V \log N\bigr)
 ```
 
-and space is strictly $`O(N + Q)`$ (compared to $`O(N \log^2 N)`$ for 2D Fenwick-of-Segment-Trees).
+và bộ nhớ chặt là $`O(N + Q)`$ (so với $`O(N \log^2 N)`$ của Fenwick-of-Segment-Trees 2D).
 
-#### B. CDQ Divide & Conquer (CDQ 分治)
+#### B. Chia để trị CDQ (CDQ Divide & Conquer / CDQ 分治)
 
-> **Primary Sources:** OI Wiki (`misc/cdq-divide/`); 陈丹琦 (2008), *《从《Cash》谈一类分治算法的应用》*.
+> **Nguồn gốc:** OI Wiki (`misc/cdq-divide/`); 陈丹琦 (2008), *《从《Cash》谈一类分治算法的应用》*.
 
-**Mechanism.** To compute contributions of pairs $`(i, j)`$ satisfying $`x_i \le x_j, y_i \le y_j, z_i \le z_j`$ (after sorting by $`x`$ and deduplicating identical points):
-1. Divide $`[l, r]`$ at $`m = \lfloor (l + r) / 2 \rfloor`$.
-2. For **DP transitions** ($`j`$ depends on already-finalized $`dp[i]`$), strictly enforce **in-order** traversal: solve $`[l, m]`$ $`\to`$ compute cross-contributions $`[l, m] \to [m+1, r]`$ $`\to`$ solve $`[m+1, r]`$. (For static 3D partial order counting, post-order merge-sort on $`y`$ avoids re-sorting.)
-3. In the cross step, sort $`[l, m]`$ and $`[m+1, r]`$ by $`y`$, sweep two pointers, insert $`z_i`$ into a 1D Fenwick Tree, query prefix $`\le z_j`$, and roll back inserted entries.
+**Cơ chế.** Để tính đóng góp của các cặp $`(i, j)`$ thỏa mãn $`x_i \le x_j, y_i \le y_j, z_i \le z_j`$ (sau khi sắp xếp theo $`x`$ và gộp các điểm trùng nhau):
+1. Chia đoạn $`[l, r]`$ tại $`m = \lfloor (l + r) / 2 \rfloor`$.
+2. Với **chuyển trạng thái Quy hoạch động** ($`j`$ phụ thuộc vào $`dp[i]`$ đã chốt xong), bắt buộc tuân thủ duyệt **trung thứ tự**: giải $`[l, m]`$ $`\to`$ tính đóng góp chéo $`[l, m] \to [m+1, r]`$ $`\to`$ giải $`[m+1, r]`$. (Với bài toán đếm thứ tự bộ phận 3D tĩnh, duyệt hậu thứ tự kết hợp merge-sort theo $`y`$ giúp tránh sắp xếp lại.)
+3. Ở bước đóng góp chéo, sắp xếp $`[l, m]`$ và $`[m+1, r]`$ theo $`y`$, quét hai con trỏ, chèn $`z_i`$ vào Fenwick Tree 1D, truy vấn tiền tố $`\le z_j`$, rồi hoàn tác các phần tử đã chèn.
 
-**Complexity.** The recurrence is $`T(n) = 2T(n/2) + O(n \log n)`$, which solves by the Master Theorem to $`O(n \log^2 n)`$ time and $`O(n)`$ space.
+**Độ phức tạp.** Hệ thức truy hồi là $`T(n) = 2T(n/2) + O(n \log n)`$, giải theo Định lý Thợ (Master Theorem) cho thời gian $`O(n \log^2 n)`$ và không gian $`O(n)`$.
 
-#### C. Segment Tree Divide & Conquer on Time + Rollback DSU
+#### C. Chia để trị trên Cây Phân đoạn theo Thời gian + Rollback DSU
 
-> **Primary Sources:** OI Wiki (`ds/seg-offline/`); 黄佳旭 (2024), *《浅谈一类基于线段树分治的信息维护算法》* (IOI 2024 Chinese National Team Paper Collection); CP-Algorithms (`deleting_from_ds.html`).
+> **Nguồn gốc:** OI Wiki (`ds/seg-offline/`); 黄佳旭 (2024), *《浅谈一类基于线段树分治的信息维护算法》* (Tuyển tập Luận văn Đội tuyển Quốc gia Trung Quốc IOI 2024); CP-Algorithms (`deleting_from_ds.html`).
 
-**Lemma 3.2 (Interval Decomposition).** Any active lifespan interval $`[l_e, r_e] \subseteq [1, T]`$ is partitioned into at most $`2\lceil \log_2 T \rceil`$ canonical nodes of a binary Segment Tree over $`[1, T]`$.
+**Bổ đề 3.2 (Phân rã Đoạn).** Mọi khoảng thời gian hoạt động $`[l_e, r_e] \subseteq [1, T]`$ đều phân rã thành tối đa $`2\lceil \log_2 T \rceil`$ nút chuẩn của một Segment Tree nhị phân dựng trên $`[1, T]`$.
 
-**Lemma 3.3 (Rollback DSU Height Bound).** A Disjoint Set Union using **union-by-size** (attaching the smaller tree under the larger root) **without path compression** maintains tree height $`h \le \lfloor \log_2 N \rfloor`$.
-- *Proof:* Every time a vertex's depth increases by $`1`$, the size of its component at least doubles. Since component size cannot exceed $`N`$, depth is bounded by $`\lfloor \log_2 N \rfloor`$. Each `unite(u, v)` mutates at most two array entries (parent and size) and pushes one record onto a history stack, so `find`, `unite`, and `rollback` each execute in $`O(\log N)`$ worst-case time (with `rollback` taking $`O(1)`$ per popped union).
+**Bổ đề 3.3 (Chặn Chiều cao Rollback DSU).** Một Disjoint Set Union sử dụng **gộp theo kích thước (union-by-size)** (gắn cây nhỏ hơn dưới gốc cây lớn hơn) và **không nén đường đi** luôn duy trì chiều cao cây $`h \le \lfloor \log_2 N \rfloor`$.
+- *Chứng minh:* Mỗi lần độ sâu của một đỉnh tăng thêm $`1`$, kích thước thành phần liên thông chứa nó tăng ít nhất gấp đôi. Vì kích thước thành phần không thể vượt quá $`N`$, độ sâu bị chặn bởi $`\lfloor \log_2 N \rfloor`$. Mỗi lệnh `unite(u, v)` chỉ sửa tối đa hai ô mảng (cha và kích thước) rồi đẩy một bản ghi vào ngăn xếp lịch sử, nên `find`, `unite`, và `rollback` đều chạy trong thời gian trường hợp xấu nhất $`O(\log N)`$ (riêng `rollback` mất $`O(1)`$ cho mỗi lần hoàn tác một phép gộp).
 
-**Theorem 3.4 (Offline Dynamic Connectivity / Bipartiteness).** Performing a single DFS over the time Segment Tree — applying a node's edge list on entry, answering queries at leaves, and rolling back the DSU stack on exit — processes $`M`$ edge lifespans and $`Q`$ queries in:
+**Định lý 3.4 (Liên thông Động / Hai phía Động Offline).** Thực hiện đúng một lần DFS trên Segment Tree thời gian — áp dụng danh sách cạnh của nút khi đi vào, trả lời truy vấn tại nút lá, và hoàn tác ngăn xếp DSU khi thoát ra — xử lý $`M`$ khoảng tồn tại cạnh và $`Q`$ truy vấn trong:
 
 ```math
 O\bigl((Q + M \log T) \log N\bigr) \text{ time}, \qquad O(N + M \log T) \text{ space}.
 ```
 
-*Bipartiteness Extension:* Represent each vertex $`u \in \{1, \dots, N\}`$ either by an extended 2-copy DSU ($`u`$ and $`u + N`$, uniting $`(u, v + N)`$ and $`(v, u + N)`$ for edge $`(u, v)`$, and detecting an odd cycle iff `find(u) == find(v)`) or by storing a 1-bit edge parity `dist[u]` relative to `par[u]`. The 2-copy encoding avoids parity XOR bugs at the cost of $`2N`$ nodes.
+*Mở rộng kiểm tra Đồ thị Hai phía:* Biểu diễn mỗi đỉnh $`u \in \{1, \dots, N\}`$ bằng DSU mở rộng 2 bản sao ($`u`$ và $`u + N`$, gộp $`(u, v + N)`$ và $`(v, u + N)`$ cho mỗi cạnh $`(u, v)`$, và phát hiện chu trình lẻ khi và chỉ khi `find(u) == find(v)`) hoặc lưu bit chẵn lẻ cạnh `dist[u]` so với `par[u]`. Cách mã hóa 2 bản sao triệt tiêu lỗi XOR chẵn lẻ với chi phí chỉ $`2N`$ nút.
 
-#### D. Two-Stack Queue (Sliding Window Aggregation / SWAG)
+#### D. Hàng đợi Hai Ngăn xếp (Sliding Window Aggregation / SWAG)
 
-> **Primary Sources:** OI Wiki (`ds/queue/`); CP-Algorithms (`stack_queue_minimum.html`).
+> **Nguồn gốc:** OI Wiki (`ds/queue/`); CP-Algorithms (`stack_queue_minimum.html`).
 
-Let $`(S, \oplus)`$ be an associative semigroup (no inverse required, e.g., $`\gcd`$, matrix multiplication, min-plus convolution). Maintain two stacks:
-- `S_in`: stores pushed elements $`(x, \text{agg}_{\text{in}})`$ where $`\text{agg}_{\text{in}} = x_1 \oplus x_2 \oplus \dots \oplus x_k`$ (left-to-right).
-- `S_out`: stores popped-ready elements $`(y, \text{agg}_{\text{out}})`$ where $`\text{agg}_{\text{out}} = y_m \oplus y_{m-1} \oplus \dots \oplus y_1`$ (top-to-bottom matches chronological left-to-right order).
+Cho $`(S, \oplus)`$ là một nửa nhóm kết hợp (không cần phần tử nghịch đảo, ví dụ $`\gcd`$, nhân ma trận, tích chập min-plus). Duy trì hai ngăn xếp:
+- `S_in`: lưu các phần tử vừa đẩy vào $`(x, \text{agg}_{\text{in}})`$ với $`\text{agg}_{\text{in}} = x_1 \oplus x_2 \oplus \dots \oplus x_k`$ (từ trái sang phải).
+- `S_out`: lưu các phần tử sẵn sàng lấy ra $`(y, \text{agg}_{\text{out}})`$ với $`\text{agg}_{\text{out}} = y_m \oplus y_{m-1} \oplus \dots \oplus y_1`$ (từ đỉnh xuống đáy khớp đúng thứ tự thời gian từ trái sang phải).
 
-**Theorem 3.5 (Amortized $`O(1)`$ Semigroup Merges).** Define the potential function $`\Phi = |S_{\text{in}}|`$.
-- `push_back(x)`: performs $`1`$ merge and increases $`\Phi`$ by $`1`$. Amortized cost: $`1 + 1 = 2 = O(1)`$.
+**Định lý 3.5 (Chi phí Khấu hao $`O(1)`$ Phép Gộp Nửa nhóm).** Định nghĩa hàm thế năng $`\Phi = |S_{\text{in}}|`$.
+- `push_back(x)`: thực hiện $`1`$ phép gộp và tăng $`\Phi`$ thêm $`1`$. Chi phí khấu hao: $`1 + 1 = 2 = O(1)`$.
 - `pop_front()`:
-  - If `S_out` is non-empty: $`0`$ merges, $`\Delta \Phi = 0`$. Amortized cost: $`O(1)`$.
-  - If `S_out` is empty and $`|S_{\text{in}}| = k`$: transfers all $`k`$ elements to `S_out` using $`k - 1`$ merges, then pops the top. Actual cost is $`k`$ operations, while $`\Delta \Phi = -k`$. Amortized cost: $`k + (-k) = 0 = O(1)`$.
-- `query()`: combines `S_out.top().agg ⊕ S_in.top().agg` in at most $`1`$ merge ($`O(1)`$).
+  - Nếu `S_out` khác rỗng: $`0`$ phép gộp, $`\Delta \Phi = 0`$. Chi phí khấu hao: $`O(1)`$.
+  - Nếu `S_out` rỗng và $`|S_{\text{in}}| = k`$: chuyển toàn bộ $`k`$ phần tử sang `S_out` bằng $`k - 1`$ phép gộp, rồi bật phần tử đỉnh. Chi phí thực tế là $`k`$ thao tác, trong khi $`\Delta \Phi = -k`$. Chi phí khấu hao: $`k + (-k) = 0 = O(1)`$.
+- `query()`: kết hợp `S_out.top().agg ⊕ S_in.top().agg` bằng tối đa $`1`$ phép gộp ($`O(1)`$).
 
-Thus, $`N`$ sliding-window operations invoke at most $`3N`$ semigroup merges total!
+Do đó, $`N`$ thao tác cửa sổ trượt chỉ gọi tối đa tổng cộng $`3N`$ phép gộp nửa nhóm!
 
 ---
 
-### 3.2 Graph Theory: Degree Orientation, Borůvka, Segment-Tree Graphs, and Tutte Matrix
+### 3.2 Lý thuyết Đồ thị: Định hướng theo Bậc, Borůvka, Đồ thị Segment Tree, và Ma trận Tutte
 
-#### A. Degree-Oriented 3-Cycle ($`C_3`$) and 4-Cycle ($`C_4`$) Counting
+#### A. Đếm Chu trình 3 đỉnh ($`C_3`$) và 4 đỉnh ($`C_4`$) bằng Định hướng theo Bậc
 
-> **Primary Source:** OI Wiki (`graph/rings-count/`).
+> **Nguồn gốc:** OI Wiki (`graph/rings-count/`).
 
-Given a simple undirected graph $`G = (V, E)`$ with $`|V| = n, |E| = m`$, define a strict total order $`\prec`$ on vertices:
+Cho đơn đồ thị vô hướng $`G = (V, E)`$ với $`|V| = n, |E| = m`$, định nghĩa một thứ tự toàn phần ngặt $`\prec`$ trên tập đỉnh:
 
 ```math
 u \prec v \iff \bigl(\deg(u) < \deg(v)\bigr) \lor \bigl(\deg(u) = \deg(v) \land u < v\bigr)
 ```
 
-Orient every undirected edge $`\{u, v\} \in E`$ as a directed arc $`u \to v`$ whenever $`u \prec v`$, producing a directed graph $`D = (V, A)`$.
+Định hướng mọi cạnh vô hướng $`\{u, v\} \in E`$ thành cung có hướng $`u \to v`$ khi $`u \prec v`$, thu được đồ thị có hướng $`D = (V, A)`$.
 
-**Lemma 3.6 (DAG & Out-Degree Bound).** $`D`$ is acyclic, and every vertex $`u \in V`$ satisfies $`\deg^+(u) \le \sqrt{2m}`$.
-- *Proof:* Acyclicity follows immediately because every directed edge strictly increases rank under $`\prec`$. For any $`u \in V`$, every out-neighbor $`v`$ of $`u`$ satisfies $`\deg(v) \ge \deg(u) \ge \deg^+(u)`$. Summing undirected degrees over all out-neighbors of $`u`$:
+**Bổ đề 3.6 (Tính DAG & Chặn Bậc ra).** $`D`$ không có chu trình, và mọi đỉnh $`u \in V`$ thỏa mãn $`\deg^+(u) \le \sqrt{2m}`$.
+- *Chứng minh:* Tính không chu trình suy ra ngay vì mỗi cung có hướng làm tăng ngặt thứ hạng theo $`\prec`$. Với mọi $`u \in V`$, mọi đỉnh kề ra $`v`$ của $`u`$ đều thỏa mãn $`\deg(v) \ge \deg(u) \ge \deg^+(u)`$. Cộng bậc vô hướng trên toàn bộ các đỉnh kề ra của $`u`$:
 
 ```math
 \bigl(\deg^+(u)\bigr)^2 \le \sum_{u \to v} \deg(v) \le \sum_{w \in V} \deg(w) = 2m \implies \deg^+(u) \le \sqrt{2m}.
 ```
 
-**Theorem 3.7 ($`O(m \sqrt{m})`$ Triangle & 4-Cycle Counting).**
-- **3-Cycles ($`C_3`$):** Every unordered triangle $`\{u, v, w\}`$ with $`u \prec v \prec w`$ becomes the unique directed configuration $`u \to v, u \to w, v \to w`$. For each $`u`$, mark all out-neighbors $`v`$ of $`u`$, then iterate over $`u \to v`$ and $`v \to w`$ to count marked $`w`$. Total inner-loop iterations:
+**Định lý 3.7 (Đếm Tam giác & Chu trình 4 trong $`O(m \sqrt{m})`$):**
+- **Chu trình 3 đỉnh ($`C_3`$):** Mọi tam giác vô hướng $`\{u, v, w\}`$ với $`u \prec v \prec w`$ trở thành duy nhất cấu hình có hướng $`u \to v, u \to w, v \to w`$. Với mỗi $`u`$, đánh dấu tất cả các đỉnh kề ra $`v`$ của $`u`$, sau đó duyệt $`u \to v`$ và $`v \to w`$ để đếm số đỉnh $`w`$ đã đánh dấu. Tổng số vòng lặp trong cùng:
 
 ```math
 \sum_{u \in V} \sum_{u \to v} \deg^+(v) = \sum_{(u, v) \in A} \deg^+(v) \le m \sqrt{2m} = O(m \sqrt{m}).
 ```
 
-- **4-Cycles ($`C_4`$):** Every 4-cycle has a unique vertex $`u`$ of maximum rank under $`\prec`$, opposite a vertex $`w \prec u`$, connected via two distinct paths $`u - v_1 - w`$ and $`u - v_2 - w`$ with $`v_1, v_2 \prec u`$. Iterating over $`u \in V`$, undirected neighbors $`v`$ with $`v \prec u`$, and oriented out-neighbors $`v \to w`$ with $`w \prec u`$ visits each $`(u, v, w)`$ triple in $`\sum_{u} \sum_{v: \{u,v\}\in E} \deg^+(v) \le 2m \sqrt{2m} = O(m \sqrt{m})`$. Maintaining a count `cnt[w]` per $`u`$ adds $`\binom{\text{cnt}[w]}{2}`$ to the total $`C_4`$ count (each 4-cycle is counted exactly once at its unique maximum-rank vertex $`u`$, provided we carefully handle the two cases of orientation between $`v`$ and $`w`$, specifically enumerating $`u - v \to w`$ with $`w \prec u`$ where $`u`$ is the maximum-rank vertex of the cycle!).
+- **Chu trình 4 đỉnh ($`C_4`$):** Mọi chu trình 4 đỉnh có duy nhất một đỉnh $`u`$ đạt thứ hạng lớn nhất theo $`\prec`$, đối diện đỉnh $`w \prec u`$, nối qua hai đường đi phân biệt $`u - v_1 - w`$ và $`u - v_2 - w`$ với $`v_1, v_2 \prec u`$. Duyệt từng $`u \in V`$, các đỉnh kề vô hướng $`v`$ thỏa $`v \prec u`$, và các đỉnh kề ra có hướng $`v \to w`$ thỏa $`w \prec u`$ sẽ thăm mọi bộ ba $`(u, v, w)`$ trong $`\sum_{u} \sum_{v: \{u,v\}\in E} \deg^+(v) \le 2m \sqrt{2m} = O(m \sqrt{m})`$. Duy trì mảng đếm `cnt[w]` cho từng $`u`$ sẽ cộng $`\binom{\text{cnt}[w]}{2}`$ vào tổng số $`C_4`$ (mỗi chu trình 4 đỉnh được đếm đúng một lần tại đỉnh hạng lớn nhất duy nhất $`u`$, bằng cách liệt kê đúng các đường đi $`u - v \to w`$ với $`w \prec u`$ trong đó $`u`$ là đỉnh lớn nhất của chu trình!).
 
-#### B. Borůvka's Algorithm & 0-1 Trie Xor-MST
+#### B. Thuật toán Borůvka & Đệ quy 0-1 Trie cho Xor-MST
 
-> **Primary Source:** OI Wiki (`graph/mst/`).
+> **Nguồn gốc:** OI Wiki (`graph/mst/`).
 
-**Theorem 3.8 (Borůvka Round Bound & Acyclicity).** Suppose edge weights are made strictly distinct by breaking ties using the deterministic tuple $`(w(u, v), \min(u, v), \max(u, v))`$. In each round, every connected component selects its minimum-weight outgoing edge.
-1. **Acyclicity:** By the MST Cut Property, every selected edge belongs to the unique MST; hence the union of selected edges contains no cycles.
-2. **Round Bound:** Each connected component merges with at least one other component per round (each tree of $`c \ge 2`$ merged components reduces the component count by $`c - 1 \ge c / 2`$). Therefore, the number of components at least halves per round, terminating in at most $`\lceil \log_2 n \rceil`$ rounds.
+**Định lý 3.8 (Chặn Số vòng & Tính Không Chu trình của Borůvka).** Giả sử trọng số các cạnh được làm phân biệt ngặt bằng cách phá hòa tất định theo bộ $`(w(u, v), \min(u, v), \max(u, v))`$. Ở mỗi vòng, mọi thành phần liên thông chọn ra cạnh nhỏ nhất đi ra ngoài thành phần đó.
+1. **Không chu trình:** Theo Tính chất Lát cắt (Cut Property) của MST, mọi cạnh được chọn đều thuộc về cây khung nhỏ nhất duy nhất; do đó hợp của các cạnh được chọn không chứa chu trình.
+2. **Chặn số vòng:** Mỗi thành phần liên thông đều gộp với ít nhất một thành phần khác trong từng vòng (mỗi cây gộp $`c \ge 2`$ thành phần làm giảm số thành phần đi $`c - 1 \ge c / 2`$). Vì vậy số thành phần giảm ít nhất một nửa sau mỗi vòng, kết thúc sau tối đa $`\lceil \log_2 n \rceil`$ vòng.
 
-**Corollary 3.9 (0-1 Trie Top-Down Recursion for Xor-MST).** In a complete graph with $`w(u, v) = a_u \oplus a_v`$, consider any node at bit level $`b`$ of the 0-1 Trie whose `0`-subtree $`L`$ and `1`-subtree $`R`$ are both non-empty. Every intra-subtree edge has weight $`< 2^b`$, while every crossing edge between $`L`$ and $`R`$ has weight $`\ge 2^b`$. Thus, all vertices within $`L`$ (and within $`R`$) merge completely before any crossing edge is considered; the MST contains **exactly one** crossing edge between $`L`$ and $`R`$, namely $`\min_{x \in L, y \in R} (x \oplus y)`$. Querying each element of the smaller subtree into the larger subtree's Trie takes $`O(\min(|L|, |R|) \cdot b)`$. By small-to-large accounting, each element is queried at most $`\log_2 n`$ times, yielding $`O(n \log n \log A)`$ total time.
+**Hệ quả 3.9 (Đệ quy Từ trên xuống trên 0-1 Trie cho Xor-MST).** Trong đồ thị đầy đủ có $`w(u, v) = a_u \oplus a_v`$, xét bất kỳ nút nào ở tầng bit $`b`$ của 0-1 Trie có cả cây con `0` là $`L`$ lẫn cây con `1` là $`R`$ đều khác rỗng. Mọi cạnh nội bộ trong từng cây con có trọng số $`< 2^b`$, còn mọi cạnh bắc ngang giữa $`L`$ và $`R`$ có trọng số $`\ge 2^b`$. Do đó mọi đỉnh trong $`L`$ (và trong $`R`$) sẽ hợp nhất hoàn toàn trước khi xét bất kỳ cạnh bắc ngang nào; MST chứa **đúng một** cạnh bắc ngang giữa $`L`$ và $`R`$, chính là $`\min_{x \in L, y \in R} (x \oplus y)`$. Truy vấn từng phần tử của cây con nhỏ hơn vào Trie của cây con lớn hơn tốn $`O(\min(|L|, |R|) \cdot b)`$. Theo nguyên lý gộp nhỏ-vào-lớn (small-to-large), mỗi phần tử bị truy vấn tối đa $`\log_2 n`$ lần, cho tổng thời gian $`O(n \log n \log A)`$.
 
-#### C. Segment-Tree-Optimized Graph Construction (线段树优化建图)
+#### C. Tối ưu hóa Dựng Đồ thị bằng Cây Phân đoạn (线段树优化建图)
 
-> **Primary Source:** OI Wiki (`ds/seg/`).
+> **Nguồn gốc:** OI Wiki (`ds/seg/`).
 
-To support directed edges $`u \to [l, r]`$ (weight $`w`$), $`[l, r] \to u`$ (weight $`w`$), and $`[l_1, r_1] \to [l_2, r_2]`$ (weight $`w`$) on $`n`$ vertices:
-- Build two Segment Trees sharing the $`n`$ original vertices as leaves:
-  - **Out-tree (downward):** add $`0`$-weight edges `parent -> left_child` and `parent -> right_child`.
-  - **In-tree (upward):** add $`0`$-weight edges `left_child -> parent` and `right_child -> parent`.
-- A point-to-range edge $`u \to [l, r]`$ adds $`O(\log n)`$ edges of weight $`w`$ from $`u`$ to the canonical out-tree nodes covering $`[l, r]`$.
-- A range-to-range edge $`[l_1, r_1] \to [l_2, r_2]`$ creates **one** virtual auxiliary vertex $`v_{\text{aux}}`$, links the $`O(\log n)`$ canonical in-tree nodes of $`[l_1, r_1]`$ to $`v_{\text{aux}}`$ with weight $`w`$, and links $`v_{\text{aux}}`$ to the $`O(\log n)`$ canonical out-tree nodes of $`[l_2, r_2]`$ with weight $`0`$.
+Để hỗ trợ các cạnh có hướng $`u \to [l, r]`$ (trọng số $`w`$), $`[l, r] \to u`$ (trọng số $`w`$), và $`[l_1, r_1] \to [l_2, r_2]`$ (trọng số $`w`$) trên $`n`$ đỉnh:
+- Dựng hai Segment Tree dùng chung $`n`$ đỉnh gốc làm nút lá:
+  - **Cây ra (hướng xuống):** thêm cạnh trọng số $`0`$ dạng `parent -> left_child` và `parent -> right_child`.
+  - **Cây vào (hướng lên):** thêm cạnh trọng số $`0`$ dạng `left_child -> parent` và `right_child -> parent`.
+- Một cạnh điểm-đoạn $`u \to [l, r]`$ thêm $`O(\log n)`$ cạnh trọng số $`w`$ từ $`u`$ đến các nút chuẩn của cây ra phủ đúng $`[l, r]`$.
+- Một cạnh đoạn-đoạn $`[l_1, r_1] \to [l_2, r_2]`$ tạo **một** đỉnh ảo phụ trợ $`v_{\text{aux}}`$, nối $`O(\log n)`$ nút chuẩn trên cây vào của $`[l_1, r_1]`$ tới $`v_{\text{aux}}`$ với trọng số $`w`$, và nối $`v_{\text{aux}}`$ tới $`O(\log n)`$ nút chuẩn trên cây ra của $`[l_2, r_2]`$ với trọng số $`0`$.
 
-**Complexity:** $`m`$ range-edge operations generate $`O(n + m)`$ vertices and $`O(n + m \log n)`$ edges, reducing Dijkstra from $`O(n^2)`$ to $`O((n + m \log n) \log n)`$.
+**Độ phức tạp:** $`m`$ thao tác cạnh đoạn sinh ra $`O(n + m)`$ đỉnh và $`O(n + m \log n)`$ cạnh, giảm Dijkstra từ $`O(n^2)`$ xuống $`O((n + m \log n) \log n)`$.
 
-#### D. General Graph Maximum Matching via Tutte Matrix
+#### D. Ghép cặp Cực đại trên Đồ thị Tổng quát bằng Ma trận Tutte
 
-> **Primary Sources:** OI Wiki (`graph/graph-matching/general-match/`); 陈胤伯 (2015), *《浅谈图的匹配算法及其应用》*; 杨家齐 (2017), *《基于线性代数的一般图匹配》*.
+> **Nguồn gốc:** OI Wiki (`graph/graph-matching/general-match/`); 陈胤伯 (2015), *《浅谈图的匹配算法及其应用》*; 杨家齐 (2017), *《基于线性代数的一般图匹配》*.
 
-**Definition.** For an undirected graph $`G = (V, E)`$ on $`n`$ vertices, the **Tutte Matrix** $`T(G)`$ is the $`n \times n`$ skew-symmetric matrix over indeterminates $`\{x_{i, j}\}_{i < j}`$:
+**Định nghĩa.** Với đồ thị vô hướng $`G = (V, E)`$ gồm $`n`$ đỉnh, **Ma trận Tutte** $`T(G)`$ là ma trận phản đối xứng $`n \times n`$ trên các biến hình thức $`\{x_{i, j}\}_{i < j}`$:
 
 ```math
 T_{i, j} = \begin{cases} x_{i, j} & \text{if } (i, j) \in E \text{ and } i < j \\ -x_{j, i} & \text{if } (i, j) \in E \text{ and } i > j \\ 0 & \text{otherwise} \end{cases}
 ```
 
-**Theorem 3.10 (Tutte 1947; Lovász 1979).** The maximum matching size $`\nu(G)`$ of a general (possibly non-bipartite) graph $`G`$ satisfies:
+**Định lý 3.10 (Tutte 1947; Lovász 1979).** Kích thước ghép cặp cực đại $`\nu(G)`$ của một đồ thị tổng quát (có thể không hai phía) $`G`$ thỏa mãn:
 
 ```math
 \nu(G) = \frac{1}{2} \operatorname{rank}\bigl(T(G)\bigr)
 ```
 
-where the rank is taken over the rational function field $`\mathbb{Q}(\{x_{i, j}\})`$.
+trong đó hạng được lấy trên trường hàm hữu tỷ $`\mathbb{Q}(\{x_{i, j}\})`$.
 
-**Theorem 3.11 (Schwartz–Zippel Randomized Evaluation).** Let $`p`$ be a large prime (e.g., $`p = 998244353`$) and assign each $`x_{i, j}`$ independently and uniformly at random from $`\mathbb{F}_p`$. Let $`M`$ be a $`2\nu(G) \times 2\nu(G)`$ non-singular principal submatrix of $`T(G)`$; its determinant $`\det(M)`$ is a non-zero multivariate polynomial of total degree $`2\nu(G) \le n`$. By the Schwartz–Zippel Lemma:
+**Định lý 3.11 (Đánh giá Ngẫu nhiên Schwartz–Zippel).** Chọn một số nguyên tố lớn $`p`$ (ví dụ $`p = 998244353`$) và gán từng $`x_{i, j}`$ độc lập, ngẫu nhiên đều trên $`\mathbb{F}_p`$. Gọi $`M`$ là ma trận con chính không suy biến kích thước $`2\nu(G) \times 2\nu(G)`$ của $`T(G)`$; định thức $`\det(M)`$ là một đa thức nhiều biến khác không có bậc tổng $`2\nu(G) \le n`$. Theo Bổ đề Schwartz–Zippel:
 
 ```math
 \Pr\bigl[\operatorname{rank}(T_{\mathbb{F}_p}(G)) < 2\nu(G)\bigr] \le \Pr\bigl[\det(M_{\mathbb{F}_p}) = 0\bigr] \le \frac{2\nu(G)}{p} \le \frac{n}{p}.
 ```
 
-For $`n \le 500`$ and $`p \approx 10^9`$, the failure probability is $`< 5 \cdot 10^{-7}`$ (and $`< 10^{-13}`$ with two independent runs). Thus, computing the exact maximum matching size of any general graph reduces to 15 lines of $`O(n^3)`$ modular Gaussian elimination! As shown in 杨家齐 (2017), maintaining $`T^{-1}`$ via rank-1 Sherman–Morrison / block updates also reconstructs an explicit maximum matching in $`O(n^3)`$ without implementing Edmonds' Blossom algorithm.
+Với $`n \le 500`$ và $`p \approx 10^9`$, xác suất sai nhỏ hơn $`5 \cdot 10^{-7}`$ (và $`< 10^{-13}`$ nếu chạy độc lập 2 lần). Nhờ vậy, tính chính xác kích thước ghép cặp cực đại của mọi đồ thị tổng quát quy về đúng 15 dòng khử Gauss modulo trong $`O(n^3)`$! Như trình bày trong 杨家齐 (2017), duy trì $`T^{-1}`$ qua các cập nhật hạng 1 Sherman–Morrison / theo khối còn cho phép truy vết ra một bộ ghép cặp cực đại cụ thể trong $`O(n^3)`$ mà không phải cài Edmonds' Blossom.
 
 ---
 
-### 3.3 Convexity & Duality in Dynamic Programming
+### 3.3 Tính Lồi & Đối ngẫu trong Quy hoạch Động
 
-#### A. WQS Binary Search (Aliens Trick / 带权二分)
+#### A. Tìm kiếm Nhị phân WQS (Aliens Trick / 带权二分)
 
-> **Primary Sources:** OI Wiki (`dp/opt/wqs/`); 王钦石 (2012), *《浅析一类二分方法》* (IOI 2012 Chinese National Team Homework).
+> **Nguồn gốc:** OI Wiki (`dp/opt/wqs/`); 王钦石 (2012), *《浅析一类二分方法》* (Bài tập Đội tuyển Quốc gia Trung Quốc IOI 2012).
 
-**Theorem 3.12 (Lagrangian Convex Duality).** Let $`g(x)`$ be the minimum cost of a solution using exactly $`x`$ items, and suppose $`g(x)`$ is discrete-convex:
+**Định lý 3.12 (Đối ngẫu Lồi Lagrange).** Gọi $`g(x)`$ là chi phí nhỏ nhất của một phương án sử dụng đúng $`x`$ phần tử, và giả sử $`g(x)`$ lồi rời rạc:
 
 ```math
 g(x + 1) - g(x) \ge g(x) - g(x - 1) \quad \forall x.
 ```
 
-Define the penalized unconstrained problem with slope (per-item reward/penalty) $`\lambda`$:
+Xét bài toán không ràng buộc có phạt độ dốc (thưởng/phạt trên mỗi phần tử) $`\lambda`$:
 
 ```math
 h(\lambda) = \min_{x} \bigl(g(x) - \lambda x\bigr).
 ```
 
-Geometrically, $`h(\lambda)`$ is the $`y`$-intercept of the supporting line of slope $`\lambda`$ tangent to the lower convex hull of points $`(x, g(x))`$. Because $`g`$ is convex, the set of optimal tangency counts $`X^*(\lambda) = \arg\min_x (g(x) - \lambda x)`$ is a contiguous integer interval $`[x_{\min}(\lambda), x_{\max}(\lambda)]`$ that shifts monotonically rightward as $`\lambda`$ increases.
+Về mặt hình học, $`h(\lambda)`$ là tung độ gốc của đường thẳng tựa có hệ số góc $`\lambda`$ tiếp xúc với bao lồi dưới của tập điểm $`(x, g(x))`$. Vì $`g`$ lồi, tập các số lượng tiếp xúc tối ưu $`X^*(\lambda) = \arg\min_x (g(x) - \lambda x)`$ là một đoạn nguyên liên tiếp $`[x_{\min}(\lambda), x_{\max}(\lambda)]`$ dịch chuyển đơn điệu sang phải khi $`\lambda`$ tăng.
 
-**Exact Recovery on Collinear Segments (王钦石 2012).** Even if $`(k, g(k))`$ lies strictly inside a collinear segment where $`x_{\min}(\lambda^*) < k < x_{\max}(\lambda^*)`$, every point on that segment lies on the **exact same tangent line** $`y = \lambda^* x + h(\lambda^*)`$. Therefore:
-1. Break ties in the unconstrained DP consistently (e.g., always prefer **minimum** $`x`$ on equal penalized cost, returning $`x_{\min}(\lambda)`$).
-2. Binary search for the largest $`\lambda^*`$ such that $`x_{\min}(\lambda^*) \le k`$.
-3. Recover the exact answer using the target $`k`$ (never $`x_{\min}(\lambda^*)`$!):
+**Khôi phục Chính xác trên Đoạn Cộng tuyến (王钦石 2012).** Ngay cả khi $`(k, g(k))`$ nằm chặt bên trong một đoạn thẳng hàng sao cho $`x_{\min}(\lambda^*) < k < x_{\max}(\lambda^*)`$, mọi điểm trên đoạn đó đều nằm trên **cùng một đường tiếp tuyến** $`y = \lambda^* x + h(\lambda^*)`$. Vì thế:
+1. Phá hòa nhất quán trong bài toán DP không ràng buộc (ví dụ luôn ưu tiên $`x`$ **nhỏ nhất** khi bằng chi phí đã phạt, trả về $`x_{\min}(\lambda)`$).
+2. Tìm kiếm nhị phân theo giá trị $`\lambda^*`$ lớn nhất sao cho $`x_{\min}(\lambda^*) \le k`$.
+3. Khôi phục đáp án chính xác bằng chính mục tiêu $`k`$ (tuyệt đối không dùng $`x_{\min}(\lambda^*)`$!):
 
 ```math
 g(k) = h(\lambda^*) + \lambda^* \cdot k.
 ```
 
-*(For integer-valued $`g(x)`$, integer slopes $`\lambda \in \mathbb{Z}`$ suffice because every convex hull edge between integer points $`(x_1, g(x_1))`$ and $`(x_2, g(x_2))`$ has a rational slope, and by discrete convexity every point $`k`$ is supported by an integer slope $`\lambda \in [g(k) - g(k-1),\ g(k+1) - g(k)]`$.)*
+*(Khi $`g(x)`$ nhận giá trị nguyên, chỉ cần hệ số góc nguyên $`\lambda \in \mathbb{Z}`$ là đủ vì do tính lồi rời rạc, mọi điểm $`k`$ đều có ít nhất một tiếp tuyến tựa mang hệ số góc nguyên $`\lambda \in [g(k) - g(k-1),\ g(k+1) - g(k)]`$.)*
 
 #### B. Slope Trick (维护分段线性凸函数)
 
-> **Primary Source:** OI Wiki (`dp/opt/slope-trick/`).
+> **Nguồn gốc:** OI Wiki (`dp/opt/slope-trick/`).
 
-Consider the classical DP for making an array non-decreasing with minimum $`L_1`$ cost:
+Xét bài toán DP kinh điển biến một mảng thành không giảm với chi phí $`L_1`$ nhỏ nhất:
 
 ```math
 f_i(x) = \min_{y \le x} f_{i-1}(y) + |x - a_i|.
 ```
 
-**Invariant.** Every $`f_i(x)`$ is a continuous, piecewise-linear convex function with integer slopes. Taking the prefix minimum $`\tilde{f}_{i-1}(x) = \min_{y \le x} f_{i-1}(y)`$ clamps all positive slopes to $`0`$, so $`\tilde{f}_{i-1}(x)`$ has non-positive slopes everywhere, reaching slope $`0`$ at its rightmost minimizer $`x^*`$.
+**Bất biến.** Mỗi hàm $`f_i(x)`$ là một hàm lồi tuyến tính từng khúc liên tục với các hệ số góc nguyên. Phép lấy cực tiểu tiền tố $`\tilde{f}_{i-1}(x) = \min_{y \le x} f_{i-1}(y)`$ kẹp toàn bộ các đoạn độ dốc dương về $`0`$, nên $`\tilde{f}_{i-1}(x)`$ có độ dốc không dương ở mọi nơi và đạt độ dốc $`0`$ tại điểm cực tiểu phải nhất $`x^*`$.
 
-Represent $`\tilde{f}_i(x)`$ by `(min_val, L)` where `L` is a max-heap storing the multiset of breakpoints where the slope increases by $`+1`$ (so $`x^* = \max(L)`$). Adding $`|x - a_i|`$ decreases the slope by $`1`$ for $`x < a_i`$ and increases it by $`1`$ for $`x > a_i`$:
-- If $`a_i \ge \max(L)`$: pushing $`a_i`$ into `L` leaves `min_val` unchanged and shifts the minimizer to $`a_i`$.
-- If $`a_i < \max(L)`$: pushing $`a_i`$ **twice** into `L` creates a positive slope $`+1`$ to the right of $`t = \max(L)`$. Taking the prefix minimum immediately discards the rightmost breakpoint $`t = \max(L)`$ from `L` and increases `min_val` by $`t - a_i`$.
+Biểu diễn $`\tilde{f}_i(x)`$ bởi `(min_val, L)` với `L` là max-heap lưu đa tập các điểm gãy mà tại đó độ dốc tăng thêm $`+1`$ (suy ra $`x^* = \max(L)`$). Cộng thêm $`|x - a_i|`$ làm giảm độ dốc đi $`1`$ với $`x < a_i`$ và tăng độ dốc thêm $`1`$ với $`x > a_i`$:
+- Nếu $`a_i \ge \max(L)`$: đẩy $`a_i`$ vào `L` giữ nguyên `min_val` và dịch điểm cực tiểu tới $`a_i`$.
+- Nếu $`a_i < \max(L)`$: đẩy $`a_i`$ **hai lần** vào `L` tạo ra độ dốc dương $`+1`$ ở bên phải $`t = \max(L)`$. Bước lấy cực tiểu tiền tố lập tức loại bỏ điểm gãy phải nhất $`t = \max(L)`$ khỏi `L` và tăng `min_val` thêm $`t - a_i`$.
 
-Total complexity: $`O(N \log N)`$ time and $`O(N)`$ space.
+Tổng độ phức tạp: thời gian $`O(N \log N)`$ và bộ nhớ $`O(N)`$.
 
-#### C. Theoretical Extension: Young Tableaux & Greene's Theorem for $`k`$-LIS
+#### C. Mở rộng Lý thuyết: Bảng Young & Định lý Greene cho $`k`$-LIS
 
-> **Primary Source:** 袁方舟 (2019), *《浅谈杨氏矩阵在信息学竞赛中的应用》* (IOI 2019 Chinese National Team Candidate Paper Collection).
+> **Nguồn gốc:** 袁方舟 (2019), *《浅谈杨氏矩阵在信息学竞赛中的应用》* (Luận văn Dự tuyển Đội tuyển Quốc gia Trung Quốc IOI 2019).
 
-Via the **Robinson–Schensted–Knuth (RSK)** correspondence, inserting a permutation $`\pi`$ into a Young tableau $`P`$ yields row lengths $`\lambda_1 \ge \lambda_2 \ge \dots`$. By **Greene's Theorem**, $`\sum_{i=1}^k \lambda_i`$ equals the maximum size of a union of $`k`$ increasing subsequences ($`k`$-LIS), and $`\sum_{i=1}^k \lambda_i'`$ (column lengths) equals the maximum size of a union of $`k`$ decreasing subsequences. Because every cell $`(r, c)`$ of an $`n`$-cell Young tableau satisfies $`\min(r, c) \le \sqrt{n}`$, maintaining only the first $`\lceil \sqrt{n} \rceil`$ rows of $`P`$ (using increasing RSK) and the first $`\lceil \sqrt{n} \rceil`$ rows of $`P^T`$ (using decreasing RSK) computes the *entire* tableau shape—and thus $`k`$-LIS for all $`k \in [1, n]`$ simultaneously—in $`O(n \sqrt{n} \log n)`$ time!
+Qua tương ứng **Robinson–Schensted–Knuth (RSK)**, chèn một hoán vị $`\pi`$ vào Bảng Young $`P`$ sinh ra các độ dài hàng $`\lambda_1 \ge \lambda_2 \ge \dots`$. Theo **Định lý Greene**, $`\sum_{i=1}^k \lambda_i`$ bằng kích thước lớn nhất của hợp $`k`$ dãy con tăng ($`k`$-LIS), còn $`\sum_{i=1}^k \lambda_i'`$ (độ dài các cột) bằng kích thước lớn nhất của hợp $`k`$ dãy con giảm. Vì mọi ô $`(r, c)`$ của Bảng Young $`n`$ ô đều thỏa mãn $`\min(r, c) \le \sqrt{n}`$, việc chỉ duy trì $`\lceil \sqrt{n} \rceil`$ hàng đầu của $`P`$ (bằng RSK tăng) và $`\lceil \sqrt{n} \rceil`$ hàng đầu của $`P^T`$ (bằng RSK giảm) tính được *toàn bộ* hình dạng bảng — tức là tính đồng thời $`k`$-LIS cho mọi $`k \in [1, n]`$ — trong thời gian $`O(n \sqrt{n} \log n)`$!
 
 ---
 
-### 3.4 Bit-Parallelism & Polynomial String Matching
+### 3.4 Song song hóa Bit & Khớp xâu bằng Đa thức
 
-#### A. Binary-Split Bitset Subset Sum with $`\sum a_i = S`$
+#### A. Bitset Subset Sum Tách Nhị phân khi $`\sum a_i = S`$
 
-> **Primary Source:** OI Wiki (`dp/knapsack/`, `lang/bitset/`).
+> **Nguồn gốc:** OI Wiki (`dp/knapsack/`, `lang/bitset/`).
 
-**Theorem 3.13 ($`O(S \sqrt{S} / w)`$ Subset Sum).** Given positive integers $`a_1, \dots, a_n`$ with $`\sum_{i=1}^n a_i = S`$, group equal values so value $`v`$ appears $`c_v`$ times, and apply binary splitting to each $`c_v`$ into $`\lfloor \log_2 c_v \rfloor + 1`$ items. Then the total number of split items $`K`$ satisfies $`K = O(\sqrt{S})`$ (tighter than the naive $`O(\sqrt{S} \log S)`$ bound!).
+**Định lý 3.13 (Subset Sum trong $`O(S \sqrt{S} / w)`$).** Cho các số nguyên dương $`a_1, \dots, a_n`$ có $`\sum_{i=1}^n a_i = S`$. Gom các giá trị bằng nhau để giá trị $`v`$ xuất hiện $`c_v`$ lần, rồi tách nhị phân từng $`c_v`$ thành $`\lfloor \log_2 c_v \rfloor + 1`$ vật phẩm. Khi đó tổng số vật phẩm sau khi tách $`K`$ thỏa mãn $`K = O(\sqrt{S})`$ (chặt hơn cận ngây thơ $`O(\sqrt{S} \log S)`$!).
 
-*Proof:* Split the distinct values $`v`$ into two classes:
-- **Large values ($`v > \sqrt{S}`$):** Since $`\sum_{v > \sqrt{S}} v \cdot c_v \le S`$, the total *unsplit* count of items with $`v > \sqrt{S}`$ is already at most $`S / \sqrt{S} = \sqrt{S}`$.
-- **Small values ($`v \le \sqrt{S}`$):** Each value $`v`$ contributes at most $`1 + \log_2 c_v`$ split items. By concavity of $`\log_2`$ (Jensen's inequality) over the $`m \le \sqrt{S}`$ values $`1 \dots \lfloor \sqrt{S} \rfloor`$:
+*Chứng minh:* Chia các giá trị phân biệt $`v`$ thành hai nhóm:
+- **Giá trị lớn ($`v > \sqrt{S}`$):** Vì $`\sum_{v > \sqrt{S}} v \cdot c_v \le S`$, tổng số vật phẩm *chưa tách* có $`v > \sqrt{S}`$ vốn đã không vượt quá $`S / \sqrt{S} = \sqrt{S}`$.
+- **Giá trị nhỏ ($`v \le \sqrt{S}`$):** Mỗi giá trị $`v`$ đóng góp tối đa $`1 + \log_2 c_v`$ vật phẩm sau tách. Theo tính lõm của $`\log_2`$ (bất đẳng thức Jensen) trên $`m \le \sqrt{S}`$ giá trị $`1 \dots \lfloor \sqrt{S} \rfloor`$:
 
 ```math
 \sum_{v=1}^{\lfloor \sqrt{S} \rfloor} (1 + \log_2 c_v) \le \sqrt{S} + \sum_{v=1}^{\lfloor \sqrt{S} \rfloor} \log_2\!\left(\frac{S}{v}\right)
 ```
 
-Wait—even tighter: using $`\sum_{v=1}^{\sqrt{S}} v c_v \le S`$, by AM-GM on $`v c_v`$, we have $`\prod_{v=1}^m c_v \le \frac{1}{m!} (S / m)^m`$, and by Stirling's approximation $`m! \ge (m/e)^m`$, so $`\sum_{v=1}^m \log_2 c_v \le m \log_2\bigl(\frac{e S}{m^2}\bigr)`$. For $`m \le \sqrt{S}`$, the function $`f(m) = m \log_2(e S / m^2)`$ is maximized at $`m = \sqrt{S / e}`$, giving:
+Chặt hơn nữa: từ $`\sum_{v=1}^{\sqrt{S}} v c_v \le S`$, áp dụng AM-GM cho $`v c_v`$ ta có $`\prod_{v=1}^m c_v \le \frac{1}{m!} (S / m)^m`$, kết hợp xấp xỉ Stirling $`m! \ge (m/e)^m`$ cho $`\sum_{v=1}^m \log_2 c_v \le m \log_2\bigl(\frac{e S}{m^2}\bigr)`$. Với $`m \le \sqrt{S}`$, hàm $`f(m) = m \log_2(e S / m^2)`$ đạt cực đại tại $`m = \sqrt{S / e}`$, suy ra:
 
 ```math
 K \le \sqrt{S} + \sqrt{S} + O(\sqrt{S}) = O(\sqrt{S}).
 ```
 
-Running `dp |= (dp << weight)` on a `std::bitset<S + 1>` for each of the $`O(\sqrt{S})`$ items therefore takes strictly $`O(S \sqrt{S} / w)`$ time ($`w = 64`$).
+Chạy `dp |= (dp << weight)` trên `std::bitset<S + 1>` cho từng vật phẩm trong số $`O(\sqrt{S})`$ vật phẩm đó do vậy tốn chặt $`O(S \sqrt{S} / w)`$ thời gian ($`w = 64`$).
 
-#### B. Bit-Parallel LCS (Hyyrö 2004)
+#### B. LCS Song song hóa Bit (Hyyrö 2004)
 
-> **Primary Sources:** Heikki Hyyrö (2004), *Bit-Parallel LCS-length Computation Revisited* (AWOCA 2004); OI Wiki (`lang/bitset/`).
+> **Nguồn gốc:** Heikki Hyyrö (2004), *Bit-Parallel LCS-length Computation Revisited* (AWOCA 2004); OI Wiki (`lang/bitset/`).
 
-Let $`L[i][j] = \text{LCS}(A[1..i], B[1..j])`$. Define the horizontal difference bit $`S_i[j] = L[i][j] - L[i][j-1] \in \{0, 1\}`$ (so $`L[i][m] = \operatorname{popcount}(S_i)`$), and its complement $`V_i = \neg S_i`$. Precompute for each alphabet character $`c`$ the bitmask $`P[c]`$ where bit $`j`$ is `1` iff $`B[j] = c`$.
+Đặt $`L[i][j] = \text{LCS}(A[1..i], B[1..j])`$. Định nghĩa bit sai phân ngang $`S_i[j] = L[i][j] - L[i][j-1] \in \{0, 1\}`$ (nên $`L[i][m] = \operatorname{popcount}(S_i)`$), và phần bù $`V_i = \neg S_i`$. Tiền xử lý với từng ký tự $`c`$ mặt nạ bit $`P[c]`$ có bit $`j`$ bằng `1` khi và chỉ khi $`B[j] = c`$.
 
-When processing $`A[i]`$, let $`U = S_{i-1} \mid P[A[i]]`$. A position $`j`$ has $`S_i[j] = 1`$ iff it is the *first* `1`-bit of $`U`$ strictly after each `1`-bit of $`S_{i-1}`$ (or the first `1`-bit of $`U`$ overall). Binary subtraction performs this exact "find next `1`-bit and propagate borrow across `0`s" in hardware:
+Khi xử lý $`A[i]`$, đặt $`U = S_{i-1} \mid P[A[i]]`$. Vị trí $`j`$ có $`S_i[j] = 1`$ khi và chỉ khi nó là bit `1` *đầu tiên* của $`U`$ nằm chặt sau mỗi bit `1` của $`S_{i-1}`$ (hoặc là bit `1` đầu tiên của toàn bộ $`U`$). Phép trừ nhị phân thực hiện chính xác thao tác "tìm bit `1` kế tiếp và lan truyền bit mượn qua chuỗi bit `0`" ngay ở mức phần cứng:
 
 ```math
 S_i = U \mathbin{\&} \neg\bigl(U - ((S_{i-1} \ll 1) \mid 1)\bigr).
 ```
 
-Equivalently, Hyyrö (2004) showed that working with the complemented vector $`V_i = \neg S_i`$ (initialized to all `1`s) reduces the recurrence to **4 bitwise/arithmetic operations per 64-bit word**:
+Tương đương, Hyyrö (2004) chỉ ra rằng làm việc trực tiếp trên vector bù $`V_i = \neg S_i`$ (khởi tạo toàn bộ bit `1`) rút gọn truy hồi xuống đúng **4 phép toán bit/số học trên mỗi word 64-bit**:
 
 ```math
 X = V_{i-1} \mathbin{\&} P[A[i]], \qquad V_i = (V_{i-1} + X) \mid (V_{i-1} - X).
 ```
 
-*(Note: Because $`X \subseteq V_{i-1}`$, the subtraction $`V_{i-1} - X`$ never borrows across words, leaving only the addition carry in $`V_{i-1} + X`$ to propagate across 64-bit words!)* At the end, $`\text{LCS}(A, B) = m - \operatorname{popcount}(V_n)`$, running in $`O(nm / w)`$ time.
+*(Lưu ý: Vì $`X \subseteq V_{i-1}`$, phép trừ $`V_{i-1} - X`$ không bao giờ mượn chéo sang word kế tiếp, chỉ còn duy nhất bit nhớ của phép cộng $`V_{i-1} + X`$ cần lan truyền giữa các word 64-bit!)* Cuối cùng, $`\text{LCS}(A, B) = m - \operatorname{popcount}(V_n)`$, chạy trong thời gian $`O(nm / w)`$.
 
-#### C. Wildcard String Matching via FFT
+#### C. Khớp xâu có Ký tự Đại diện (Wildcard) bằng FFT
 
-> **Primary Sources:** OI Wiki (`math/poly/fft/`); CP-Algorithms (`algebra/fft.html`).
+> **Nguồn gốc:** OI Wiki (`math/poly/fft/`); CP-Algorithms (`algebra/fft.html`).
 
-Classical KMP fails when pattern $`P`$ or text $`S`$ contains wildcards (`*` / `?`) because character matching is no longer transitive. Map `'a'..'z'` to $`1 \dots 26`$ and wildcards to $`0`$. Define the non-negative mismatch function at alignment $`k`$:
+KMP cổ điển thất bại khi mẫu $`P`$ hoặc văn bản $`S`$ chứa ký tự đại diện (`*` / `?`) vì quan hệ khớp ký tự mất tính bắc cầu. Ánh xạ `'a'..'z'` sang $`1 \dots 26`$ và ký tự đại diện sang $`0`$. Định nghĩa hàm sai khác không âm tại vị trí căn lề $`k`$:
 
 ```math
 C(k) = \sum_{j=0}^{m-1} (S_{k+j} - P_j)^2 \, S_{k+j} P_j.
 ```
 
-Every summand is $`\ge 0`$, and equals $`0`$ iff $`S_{k+j} = 0`$, $`P_j = 0`$, or $`S_{k+j} = P_j`$. Thus $`C(k) = 0`$ iff $`P`$ matches $`S[k \dots k+m-1]`$. Reversing $`P`$ into $`P'_t = P_{m-1-t}`$ expands $`C(k)`$ into three convolutions:
+Mọi số hạng đều $`\ge 0`$, và bằng $`0`$ khi và chỉ khi $`S_{k+j} = 0`$, $`P_j = 0`$, hoặc $`S_{k+j} = P_j`$. Do đó $`C(k) = 0`$ khi và chỉ khi $`P`$ khớp với $`S[k \dots k+m-1]`$. Đảo ngược $`P`$ thành $`P'_t = P_{m-1-t}`$ khai triển $`C(k)`$ thành ba phép tích chập:
 
 ```math
 C(k) = \bigl(S^3 * P' - 2 S^2 * P'^2 + S * P'^3\bigr)[k + m - 1]
 ```
 
-which evaluates in $`O((n + m) \log(n + m))`$ via 3 FFT/NTTs.
+tính được trong $`O((n + m) \log(n + m))`$ nhờ 3 lần biến đổi FFT/NTT.
 
 ---
 
-## 4. Variants, Extensions & Constant-Factor Optimizations
+## 4. Biến thể, Mở rộng & Tối ưu Hằng số
 
-1. **Randomized Shuffling Subset Sum & Pisinger's Balanced DP (1999):**
-   - For Subset Sum with weights $`w_i \le C`$ and large target $`T`$, Pisinger (1999) proved an $`O(n C)`$ deterministic **Balanced DP** by starting from the greedy break item and maintaining a state window of width $`2C`$.
-   - A 10-line randomized alternative: `std::shuffle` the $`n`$ items uniformly at random. By Hoeffding's inequality (sampling without replacement), the prefix sum of any optimal subset of sum $`T`$ stays within $`O(\sqrt{n} \cdot C)`$ of the linear interpolation $`\frac{i}{n} T`$ with high probability. Restricting the DP window to $`[\frac{i}{n}T - \Delta, \frac{i}{n}T + \Delta]`$ with $`\Delta \approx 2 C \sqrt{n}`$ solves Subset Sum in $`O(n \sqrt{n} C / w)`$ with a bitset!
+1. **Subset Sum Trộn Ngẫu nhiên & Quy hoạch động Cân bằng của Pisinger (1999):**
+   - Với Subset Sum có trọng số $`w_i \le C`$ và mục tiêu $`T`$ rất lớn, Pisinger (1999) chứng minh thuật toán tất định **Balanced DP** $`O(n C)`$ bằng cách xuất phát từ vật phẩm ngắt tham lam và duy trì cửa sổ trạng thái bề rộng $`2C`$.
+   - Phương án ngẫu nhiên chỉ 10 dòng: gọi `std::shuffle` trộn đều ngẫu nhiên $`n`$ vật phẩm. Theo bất đẳng thức Hoeffding (lấy mẫu không hoàn lại), tổng tiền tố của tập con tối ưu có tổng $`T`$ nằm trong khoảng $`O(\sqrt{n} \cdot C)`$ quanh đường nội suy tuyến tính $`\frac{i}{n} T`$ với xác suất cao. Giới hạn cửa sổ DP trong $`[\frac{i}{n}T - \Delta, \frac{i}{n}T + \Delta]`$ với $`\Delta \approx 2 C \sqrt{n}`$ giải Subset Sum trong $`O(n \sqrt{n} C / w)`$ bằng bitset!
 
-2. **Binary Grouping (二进制分组 — 许昊然 2013) & Queue-like Undo (黄佳旭 2024):**
-   - *Binary Grouping:* Converts any static decomposable query structure (e.g., Aho-Corasick Automaton, Convex Hull) into an **online insertion-only** dynamic structure by maintaining $`O(\log N)`$ blocks of power-of-two sizes $`2^{k_1}, 2^{k_2}, \dots`$, merging equal-sized blocks like binary carry addition ($`O(\log N)`$ amortized insertion overhead, $`O(\log N)`$ query factor).
-   - *Queue-like Undo (黄佳旭 2024):* Upgrades any LIFO rollback structure (like Rollback DSU) to support **online FIFO deletions** (deleting the oldest element) in $`O(\log N)`$ amortized overhead without needing offline Segment Tree Divide & Conquer, by assigning `A`/`B` labels to stack elements and rebuilding only when the oldest `B`-block is exhausted.
+2. **Phân nhóm Nhị phân (二进制分组 — 许昊然 2013) & Queue-like Undo (黄佳旭 2024):**
+   - *Phân nhóm Nhị phân (Binary Grouping):* Biến bất kỳ cấu trúc truy vấn tĩnh phân rã được nào (như Aho-Corasick Automaton, Bao lồi) thành cấu trúc động **chỉ thêm online** bằng cách duy trì $`O(\log N)`$ khối có kích thước lũy thừa của 2 ($`2^{k_1}, 2^{k_2}, \dots`$), gộp các khối cùng kích thước giống phép cộng nhớ nhị phân (phụ phí chèn khấu hao $`O(\log N)`$, hệ số truy vấn $`O(\log N)`$).
+   - *Queue-like Undo (黄佳旭 2024):* Nâng cấp bất kỳ cấu trúc hoàn tác LIFO nào (như Rollback DSU) để hỗ trợ **xóa FIFO online** (xóa phần tử cũ nhất) với phụ phí khấu hao $`O(\log N)`$ mà không cần Chia để trị Cây Phân đoạn offline, bằng cách gắn nhãn `A`/`B` cho các phần tử trong ngăn xếp và chỉ tái cấu trúc khi khối `B` cũ nhất bị rút cạn.
 
-3. **Generating Functions (`ln` + `exp`) for Unbounded Knapsack (`Luogu P4389`):**
-   - Counting ways to form every sum $`s \in [1, m]`$ from $`n`$ item types with weights $`v_i`$ has OGF $`F(x) = \prod_{i=1}^n (1 - x^{v_i})^{-1}`$. Taking the formal logarithm turns the product into a harmonic sum:
+3. **Hàm sinh (`ln` + `exp`) cho Cái túi Vô hạn (`Luogu P4389`):**
+   - Đếm số cách tạo mọi tổng $`s \in [1, m]`$ từ $`n`$ loại vật phẩm trọng số $`v_i`$ có hàm sinh thường $`F(x) = \prod_{i=1}^n (1 - x^{v_i})^{-1}`$. Lấy logarit hình thức biến tích thành tổng điều hòa:
 
 ```math
 \ln F(x) = \sum_{v=1}^m c_v \sum_{k=1}^{\lfloor m/v \rfloor} \frac{x^{kv}}{k} \pmod{x^{m+1}}
 ```
 
-   - Computing $`\ln F(x)`$ takes $`O(m \log m)`$ harmonic time, and a single polynomial $`\exp`$ (via Newton's method + NTT) recovers all $`m`$ knapsack counts in $`O(m \log m)`$ total!
+   - Tính $`\ln F(x)`$ chỉ tốn thời gian điều hòa $`O(m \log m)`$, và đúng một phép $`\exp`$ đa thức (bằng phương pháp Newton + NTT) khôi phục toàn bộ $`m`$ đáp án cái túi trong tổng thời gian $`O(m \log m)`$!
 
-4. **`C++23` Constant-Factor & Cache Guardrails:**
-   - **Template-Doubling Dynamic Bitset:** Instead of always allocating `std::bitset<1000001>` when $`S`$ may be small, dispatch via a recursive template (`if constexpr (B < MAX_B) if (S < B) solve<B>(); else dispatch<B * 2>();`), cutting bitset runtime proportionally to $`S`$ instead of $`S_{\max}`$.
-   - **Flat CSR Adjacency for Degree-Oriented $`C_3 / C_4`$:** Replacing `vector<vector<int>>` with a flat array + offset vector improves L1/L2 cache locality by 2–3x on $`m = 2 \cdot 10^5`$ graphs.
-   - **Manual `uint64_t` Words for Hyyrö LCS:** `std::bitset` does not support `+` or `-` arithmetic; use `std::vector<uint64_t>` with explicit `carry` propagation and `<bit>`'s `std::popcount`.
+4. **Tối ưu Hằng số & Bộ nhớ Đệm trên `C++23`:**
+   - **Bitset Động Nhân đôi Template:** Thay vì lúc nào cũng cấp phát `std::bitset<1000001>` khi $`S`$ nhỏ, hãy điều phối qua template đệ quy (`if constexpr (B < MAX_B) if (S < B) solve<B>(); else dispatch<B * 2>();`), giúp thời gian chạy tỷ lệ trực tiếp với $`S`$ thay vì $`S_{\max}`$.
+   - **Danh sách kề CSR phẳng cho Đếm $`C_3 / C_4`$ Định hướng Bậc:** Thay `vector<vector<int>>` bằng mảng phẳng kèm mảng offset cải thiện tính cục bộ cache L1/L2 gấp 2–3 lần trên đồ thị $`m = 2 \cdot 10^5`$.
+   - **Word `uint64_t` thủ công cho Hyyrö LCS:** `std::bitset` không hỗ trợ phép cộng `+` hoặc trừ `-`; hãy dùng `std::vector<uint64_t>` với lan truyền `carry` tường minh và `std::popcount` trong `<bit>`.
 
 ---
 
-## 5. Idiomatic Reference Implementations (`C++23`) & Pitfall Guardrails
+## 5. Cài đặt Tham chiếu Chuẩn (`C++23`) & Danh sách Phòng tránh Lỗi
 
-The following four self-contained `C++23` templates cover your highest-priority weak tags (`segment trees`, `dsu`, `bitmasks`, `graphs`, `dp`) and are compiled cleanly with `-std=c++23`.
+Bốn khuôn mẫu `C++23` độc lập dưới đây nhắm thẳng vào các tag yếu ưu tiên cao nhất của bạn (`segment trees`, `dsu`, `bitmasks`, `graphs`, `dp`) và đã được kiểm chứng biên dịch sạch với `-std=c++23`.
 
-### 5.1 Two-Stack Queue (SWAG) — $`O(N)`$ Sliding Window Semigroup (`CF 1548B` Pattern)
+### 5.1 Hàng đợi Hai Ngăn xếp (SWAG) — Nửa nhóm Cửa sổ Trượt $`O(N)`$ (Mẫu `CF 1548B`)
 
 ```cpp
 #include <algorithm>
@@ -430,7 +430,7 @@ struct TwoStackQueue {
     [[nodiscard]] bool empty() const { return in_st.empty() && out_st.empty(); }
 };
 
-// Example: Longest subarray of a[0..n-1] whose pairwise differences have GCD > 1 (CF 1548B)
+// Vi du: Doan con dai nhat cua a[0..n-1] co GCD cac hieu lien tiep > 1 (CF 1548B)
 inline int longest_gcd_friends(const std::vector<int64_t>& a) {
     int n = static_cast<int>(a.size());
     if (n <= 1) return n;
@@ -452,21 +452,21 @@ inline int longest_gcd_friends(const std::vector<int64_t>& a) {
 }
 ```
 
-### 5.2 Segment Tree Divide & Conquer on Time + Rollback Bipartite DSU (`CF 813F` / `Luogu P5787`)
+### 5.2 Chia để trị Cây Phân đoạn theo Thời gian + Rollback Bipartite DSU (`CF 813F` / `Luogu P5787`)
 
 ```cpp
 #include <utility>
 #include <vector>
 
 struct RollbackBipartiteDSU {
-    std::vector<int> par; // negative = -size of component
+    std::vector<int> par; // am = -kich thuoc thanh phan lien thong
     std::vector<std::pair<int, int>> history;
     int n;
 
     explicit RollbackBipartiteDSU(int n_nodes) : par(2 * n_nodes, -1), n(n_nodes) {}
 
     [[nodiscard]] int find(int x) const {
-        // CRITICAL: NO path compression in Rollback DSU!
+        // BAT BUOC: KHONG nen duong di trong Rollback DSU!
         while (par[x] >= 0) x = par[x];
         return x;
     }
@@ -475,13 +475,13 @@ struct RollbackBipartiteDSU {
         a = find(a);
         b = find(b);
         if (a == b) return;
-        if (par[a] > par[b]) std::swap(a, b); // ensure a has larger size (more negative)
+        if (par[a] > par[b]) std::swap(a, b); // dam bao a co kich thuoc lon hon (am hon)
         history.emplace_back(b, par[b]);
         par[a] += par[b];
         par[b] = a;
     }
 
-    // Adds undirected edge (u, v) (0-indexed); returns false if an odd cycle is formed.
+    // Them canh vo huong (u, v) (0-indexed); tra ve false neu tao chu trinh le.
     bool add_edge(int u, int v) {
         if (find(u) == find(v)) return false;
         unite_raw(u, v + n);
@@ -545,7 +545,7 @@ struct TimeSegTree {
 };
 ```
 
-### 5.3 Degree-Oriented 3-Cycle ($`C_3`$) Counter — $`O(m \sqrt{m})`$ (`Luogu P1989`)
+### 5.3 Đếm Tam giác ($`C_3`$) bằng Định hướng theo Bậc — $`O(m \sqrt{m})`$ (`Luogu P1989`)
 
 ```cpp
 #include <cstdint>
@@ -559,7 +559,7 @@ inline int64_t count_triangles(int n, const std::vector<std::pair<int, int>>& ed
         ++deg[v];
     }
 
-    // Orient from lower (deg, id) to higher (deg, id)
+    // Dinh huong tu (deg, id) nho hon sang (deg, id) lon hon
     std::vector<std::vector<int>> dag(n);
     for (auto [u, v] : edges) {
         if (deg[u] < deg[v] || (deg[u] == deg[v] && u < v)) {
@@ -583,7 +583,7 @@ inline int64_t count_triangles(int n, const std::vector<std::pair<int, int>>& ed
 }
 ```
 
-### 5.4 Hyyrö Bit-Parallel LCS ($`O(nm/w)`$) & Slope Trick ($`O(n \log n)`$)
+### 5.4 LCS Song song hóa Bit Hyyrö ($`O(nm/w)`$) & Slope Trick ($`O(n \log n)`$)
 
 ```cpp
 #include <bit>
@@ -592,7 +592,7 @@ inline int64_t count_triangles(int n, const std::vector<std::pair<int, int>>& ed
 #include <string_view>
 #include <vector>
 
-// Hyyro (2004) 4-op Bit-Parallel LCS for ASCII lowercase strings
+// Hyyro (2004): LCS song song hoa bit 4 phep toan cho xau chu thuong ASCII
 inline int bit_parallel_lcs(std::string_view a, std::string_view b) {
     const int m = static_cast<int>(b.size());
     if (a.empty() || m == 0) return 0;
@@ -605,7 +605,7 @@ inline int bit_parallel_lcs(std::string_view a, std::string_view b) {
         P[b[j] - 'a'][j / 64] |= (1ULL << (j % 64));
     }
 
-    // V = ~S, initialized to all 1s (masked to m valid bits)
+    // V = ~S, khoi tao toan bo bit 1 (che dung m bit hop le)
     std::vector<uint64_t> V(W, ~0ULL);
     V.back() &= last_mask;
 
@@ -620,7 +620,7 @@ inline int bit_parallel_lcs(std::string_view a, std::string_view b) {
             uint64_t sum2 = sum + carry;
             uint64_t c2 = (sum2 < sum) ? 1ULL : 0ULL;
             carry = c1 | c2;
-            // Since x is a subset of v, (v - x) never borrows!
+            // Vi x la tap con cua v, (v - x) khong bao gio muon bit!
             V[w] = sum2 | (v - x);
         }
         V.back() &= last_mask;
@@ -631,8 +631,8 @@ inline int bit_parallel_lcs(std::string_view a, std::string_view b) {
     return m - ones_in_V;
 }
 
-// Slope Trick: minimum L1 cost to make array strictly increasing (CF 713C)
-// Shift b[i] = a[i] - i to reduce strictly increasing -> non-decreasing!
+// Slope Trick: chi phi L1 nho nhat de bien mang thanh tang ngat (CF 713C)
+// Doi bien b[i] = a[i] - i de dua tang ngat -> khong giam!
 inline int64_t min_cost_strictly_increasing(const std::vector<int64_t>& a) {
     std::priority_queue<int64_t> L;
     int64_t min_cost = 0;
@@ -649,84 +649,84 @@ inline int64_t min_cost_strictly_increasing(const std::vector<int64_t>& a) {
 }
 ```
 
-### Targeted Pitfall Guardrail Checklist (Calibrated to `52 WRONG_ANSWER` Verdicts)
+### Danh sách Kiểm tra Phòng tránh Bẫy (Hiệu chỉnh theo `52` Lượt `WRONG_ANSWER`)
 
-1. **WQS Collinearity Recovery:** Always compute `ans = best_penalized_cost + lambda * k` using the **target** `k`, never the DP's returned `count(lambda)`. Break equal-cost ties consistently (preferring either strictly minimum or strictly maximum item count).
-2. **Scoped Rollback Discipline (Parallel Binary Search & CDQ):** Never call `std::fill` or `memset` on the entire Fenwick Tree inside recursion—undo only the operations applied at the current node, or $`O(N \log^2 N)`$ degrades to $`O(N^2)`$ TLE.
-3. **Rollback DSU Path Compression Trap:** Adding `par[x] = find(par[x])` inside a Rollback DSU silently corrupts undo history and produces intermittent `WRONG_ANSWER` / `RUNTIME_ERROR`. Always mark `find()` `const` so the compiler forbids mutating `par`.
-4. **Borůvka Tie-Breaking:** If two edges share the same weight, components can form a directed cycle of equal-weight edges. Always compare `(weight, min(u, v), max(u, v))` so every edge has a globally unique rank.
-5. **Bit-Parallel Unused High Bits:** In both Hyyrö LCS and Bitset Shift-And, always mask the top word with `last_mask` after shifts/additions; stray `1`-bits above bit $`m - 1`$ corrupt `std::popcount`.
-6. **64-bit Overflow:** Triangle/4-cycle counts (`int64_t`), Xor-MST weights, and WQS slopes (`int64_t` / `__int128` for $`\lambda \cdot k`$) easily overflow 32-bit `int`.
-7. **Deterministic Stress-Testing:** Every weird algorithm has a trivial $`O(n^2)`$ or $`O(n^3)`$ brute-force twin. Before submitting, fuzz your weird solution against the brute force on 1,000 small random cases ($`n \le 10`$) to eliminate off-by-one and tie-breaking `WRONG_ANSWER`s.
-
----
-
-## 6. Curated Topic Problemset (Personalized Practice Ladder)
-
-> **Profile Verification:** Every Codeforces problem ID below has been programmatically verified to have **zero overlap** with `solved_problem_ids` in `data/cf_profile.json`.
-
-### Tier 1: Foundational / Warm-up (Lock In Core Mechanics)
-
-| Platform & ID | Problem & URL | Rating / Difficulty | Variant / Sub-Technique Tested | 1-Line Non-Spoiler Starting Hint |
-| --- | --- | --- | --- | --- |
-| **Luogu P1989** | [【模板】无向图三元环计数](https://www.luogu.com.cn/problem/P1989) | 普及+/提高 (~1600 CF eq.) | Degree-Oriented DAG ($`C_3`$ in $`O(m\sqrt{m})`$) | Direct every edge from lower degree to higher degree and prove the max out-degree is $`\le \sqrt{2m}`$. |
-| **CF 1695C** | [Zero Path](https://codeforces.com/problemset/problem/1695/C) | 1700 | Continuity + Parity replacing Bitset DP | Instead of tracking the full set of reachable sums, check if adjacent path sums can skip a value of the same parity. |
-| **CF 1548B** | [Integers Have Friends](https://codeforces.com/problemset/problem/1548/B) | 1800 | Two-Stack Queue (SWAG) for $`O(n)`$ sliding-window GCD | Rewrite the congruence condition on the adjacent difference array and maintain a non-invertible two-pointer window with two stacks. |
-
-### Tier 2: Core Target Band (`1800–2300`, Closing Weak-Tag Gaps)
-
-| Platform & ID | Problem & URL | Rating / Difficulty | Variant / Sub-Technique Tested | 1-Line Non-Spoiler Starting Hint |
-| --- | --- | --- | --- | --- |
-| **CF 1830B** | [The BOSS Can Count Pairs](https://codeforces.com/problemset/problem/1830/B) | 2000 | Sqrt-Thresholding on $`\min(a_i, a_j)`$ | Since $`b_i + b_j \le 2n`$, bound the smaller of $`a_i, a_j`$ and group pairs by that small value. |
-| **Luogu P5787** | [【模板】线段树分治 / 二分图](https://www.luogu.com.cn/problem/P5787) | 提高+/省选- (~2100 CF eq.) | Segment Tree on Time + Rollback Bipartite DSU | Map each edge's active interval $`[l, r]`$ onto $`O(\log k)`$ time-tree nodes and DFS with a 2-copy Rollback DSU. |
-| **CF 888G** | [Xor-MST](https://codeforces.com/problemset/problem/888/G) | 2300 | Borůvka + 0-1 Trie Top-Down Recursion | At any Trie node with both children non-empty, ask how many MST edges can possibly cross between the `0`- and `1`-subtrees. |
-| **CF 755F** | [PolandBall and Gifts](https://codeforces.com/problemset/problem/755/F) | 2300 | Binary-Split Bitset Subset Sum ($`O(n\sqrt{n}/w)`$) | Decompose the permutation into disjoint cycles whose lengths sum to $`n`$, then check exact sum $`k`$ via grouped binary-split bitset DP. |
-
-### Tier 3: Stretch / Olympiad-Level (`2400+` CF, Luogu 省选/NOI, QOJ ICPC)
-
-| Platform & ID | Problem & URL | Rating / Difficulty | Variant / Sub-Technique Tested | 1-Line Non-Spoiler Starting Hint |
-| --- | --- | --- | --- | --- |
-| **CF 713C** | [Sonya and Problem Without a Legend](https://codeforces.com/problemset/problem/713/C) | 2400 | Slope Trick (Single Max-Heap $`O(n \log n)`$) | Substitute $`b_i = a_i - i`$ to turn strictly increasing into non-decreasing, then track the breakpoints of the convex DP curve. |
-| **CF 914F** | [Substrings in a String](https://codeforces.com/problemset/problem/914/F) | 2400 | Dynamic String Matching via Bitset Shift-And | Store 26 character-occurrence bitsets and intersect shifted masks across the pattern characters. |
-| **CF 813F** | [Bipartite Checking](https://codeforces.com/problemset/problem/813/F) | 2500 | Offline Dynamic Bipartiteness (Time SegTree + Rollback DSU) | Pair each edge's insertion timestamp with its deletion timestamp (or $`q`$) into intervals before building the time Segment Tree. |
-| **CF 786B** | [Legacy](https://codeforces.com/problemset/problem/786/B) | 2600 | Segment-Tree-Optimized Graph Construction + Dijkstra | Build one downward and one upward Segment Tree sharing the $`n`$ leaves so every range edge expands into $`O(\log n)`$ arcs. |
-| **Luogu P3527** | [[POI2011] MET-Meteors](https://www.luogu.com.cn/problem/P3527) | 省选/NOI- (~2500 CF eq.) | Parallel Binary Search (整体二分) + Fenwick Tree | Binary search the completion time of all countries simultaneously while sweeping meteor showers with a range-add BIT. |
-| **Luogu P4389** | [付公主的背包](https://www.luogu.com.cn/problem/P4389) | 省选/NOI- (~2600 CF eq.) | Generating Function $`\ln`$ + $`\exp`$ (NTT) Unbounded Knapsack | Take the formal logarithm of $`\prod (1 - x^{v_i})^{-1}`$ to convert the knapsack product into a harmonic series sum. |
-| **QOJ #10706** | [Red-Blue MST](https://qoj.ac/problem/10706) | Universal Cup / ICPC (~2600+ CF eq.) | WQS Binary Search / Matroid Partition | Add a uniform penalty $`\lambda`$ to all edges of one color and prove the resulting MST weight is convex in the chosen color count. |
-| **QOJ #7739** | [Knapsack](https://qoj.ac/problem/7739) | ICPC Nanjing 2023 (~2500+ CF eq.) | Structural Greedy + Split Knapsack | Sort items by weight and observe that the optimal solution splits cleanly into a prefix knapsack and a suffix of highest-value free items. |
+1. **Khôi phục Cộng tuyến trong WQS:** Luôn tính `ans = best_penalized_cost + lambda * k` bằng **mục tiêu** `k`, tuyệt đối không dùng `count(lambda)` mà DP trả về. Phá hòa chi phí bằng nhau một cách nhất quán (ưu tiên số lượng phần tử nhỏ nhất hoặc lớn nhất).
+2. **Kỷ luật Hoàn tác Theo phạm vi (Parallel Binary Search & CDQ):** Tuyệt đối không gọi `std::fill` hay `memset` trên toàn bộ Fenwick Tree bên trong hàm đệ quy — chỉ hoàn tác đúng các thao tác đã áp dụng ở nút hiện tại, nếu không $`O(N \log^2 N)`$ sẽ suy biến thành $`O(N^2)`$ TLE.
+3. **Bẫy Nén Đường đi trong Rollback DSU:** Thêm `par[x] = find(par[x])` vào Rollback DSU sẽ âm thầm làm hỏng lịch sử hoàn tác và gây `WRONG_ANSWER` / `RUNTIME_ERROR` chập chờn. Luôn khai báo `find()` là `const` để trình biên dịch cấm sửa `par`.
+4. **Phá hòa trong Borůvka:** Nếu hai cạnh có cùng trọng số, các thành phần có thể chọn tạo thành chu trình có hướng gồm các cạnh bằng trọng số. Luôn so sánh theo bộ `(weight, min(u, v), max(u, v))` để mọi cạnh có thứ hạng duy nhất toàn cục.
+5. **Bit Cao Dư thừa trong Song song hóa Bit:** Ở cả Hyyrö LCS và Bitset Shift-And, luôn che word cuối bằng `last_mask` sau các phép dịch/cộng; các bit `1` thừa phía trên bit $`m - 1`$ sẽ làm sai lệch `std::popcount`.
+6. **Tràn số 64-bit:** Số lượng tam giác/chu trình 4 (`int64_t`), tổng trọng số Xor-MST, và độ dốc WQS (`int64_t` / `__int128` cho $`\lambda \cdot k`$) rất dễ tràn `int` 32-bit.
+7. **Stress-Test Tất định:** Mọi thuật toán phi cổ điển đều có bản đối chứng trâu $`O(n^2)`$ hoặc $`O(n^3)`$ cực kỳ đơn giản. Trước khi nộp, hãy chạy sinh test ngẫu nhiên đối chiếu với lời giải trâu trên 1.000 test nhỏ ($`n \le 10`$) để loại sạch lỗi lệch chỉ số và phá hòa gây `WRONG_ANSWER`.
 
 ---
 
-## 7. Primary Source Citations
+## 6. Bộ Bài tập Chọn lọc theo Chủ đề (Lộ trình Luyện tập Cá nhân hóa)
+
+> **Xác minh theo hồ sơ:** Mọi mã bài Codeforces dưới đây đã được kiểm tra tự động bảo đảm **0 trùng lặp** với `solved_problem_ids` trong `data/cf_profile.json`.
+
+### Tầng 1: Nền tảng / Khởi động (Khóa chặt Cơ chế Cốt lõi)
+
+| Nền tảng & Mã bài | Bài tập & Liên kết | Rating / Độ khó | Biến thể / Kỹ thuật con Kiểm tra | Gợi ý Mở đầu 1 dòng (Không lộ lời giải) |
+| --- | --- | --- | --- | --- |
+| **Luogu P1989** | [【模板】无向图三元环计数](https://www.luogu.com.cn/problem/P1989) | 普及+/提高 (~1600 CF eq.) | DAG Định hướng theo Bậc ($`C_3`$ trong $`O(m\sqrt{m})`$) | Định hướng mọi cạnh từ đỉnh bậc nhỏ sang đỉnh bậc lớn và chứng minh bậc ra tối đa $`\le \sqrt{2m}`$. |
+| **CF 1695C** | [Zero Path](https://codeforces.com/problemset/problem/1695/C) | 1700 | Tính Liên tục + Chẵn lẻ thay cho Bitset DP | Thay vì lưu toàn bộ tập tổng đạt được, hãy kiểm tra xem hai đường đi kề nhau có thể bỏ sót giá trị cùng tính chẵn lẻ hay không. |
+| **CF 1548B** | [Integers Have Friends](https://codeforces.com/problemset/problem/1548/B) | 1800 | Hàng đợi Hai Ngăn xếp (SWAG) cho GCD cửa sổ trượt $`O(n)`$ | Viết lại điều kiện đồng dư trên mảng hiệu kề nhau và duy trì cửa sổ hai con trỏ không khả nghịch bằng hai ngăn xếp. |
+
+### Tầng 2: Dải Mục tiêu Chính (`1800–2300`, Lấp Khoảng trống Tag Yếu)
+
+| Nền tảng & Mã bài | Bài tập & Liên kết | Rating / Độ khó | Biến thể / Kỹ thuật con Kiểm tra | Gợi ý Mở đầu 1 dòng (Không lộ lời giải) |
+| --- | --- | --- | --- | --- |
+| **CF 1830B** | [The BOSS Can Count Pairs](https://codeforces.com/problemset/problem/1830/B) | 2000 | Chặn ngưỡng Căn bậc hai trên $`\min(a_i, a_j)`$ | Vì $`b_i + b_j \le 2n`$, hãy chặn trên giá trị nhỏ hơn trong hai số $`a_i, a_j`$ và gom cặp theo giá trị nhỏ đó. |
+| **Luogu P5787** | [【模板】线段树分治 / 二分图](https://www.luogu.com.cn/problem/P5787) | 提高+/省选- (~2100 CF eq.) | Segment Tree trên Thời gian + Rollback Bipartite DSU | Ánh xạ khoảng hoạt động $`[l, r]`$ của từng cạnh lên $`O(\log k)`$ nút cây thời gian rồi DFS với Rollback DSU 2 bản sao. |
+| **CF 888G** | [Xor-MST](https://codeforces.com/problemset/problem/888/G) | 2300 | Borůvka + Đệ quy Từ trên xuống trên 0-1 Trie | Tại mỗi nút Trie có cả hai nhánh con khác rỗng, hãy hỏi có tối đa bao nhiêu cạnh của MST được phép bắc ngang giữa nhánh `0` và nhánh `1`. |
+| **CF 755F** | [PolandBall and Gifts](https://codeforces.com/problemset/problem/755/F) | 2300 | Bitset Subset Sum Tách Nhị phân ($`O(n\sqrt{n}/w)`$) | Phân rã hoán vị thành các chu trình rời nhau có tổng độ dài bằng $`n`$, rồi kiểm tra tổng đúng $`k`$ bằng bitset DP tách nhị phân theo nhóm. |
+
+### Tầng 3: Bứt phá / Tầm cỡ Olympiad (`2400+` CF, Luogu 省选/NOI, QOJ ICPC)
+
+| Nền tảng & Mã bài | Bài tập & Liên kết | Rating / Độ khó | Biến thể / Kỹ thuật con Kiểm tra | Gợi ý Mở đầu 1 dòng (Không lộ lời giải) |
+| --- | --- | --- | --- | --- |
+| **CF 713C** | [Sonya and Problem Without a Legend](https://codeforces.com/problemset/problem/713/C) | 2400 | Slope Trick (Một Max-Heap $`O(n \log n)`$) | Đổi biến $`b_i = a_i - i`$ để chuyển tăng ngặt thành không giảm, rồi theo dõi các điểm gãy của đường cong DP lồi. |
+| **CF 914F** | [Substrings in a String](https://codeforces.com/problemset/problem/914/F) | 2400 | Khớp xâu Động bằng Bitset Shift-And | Lưu 26 bitset vị trí xuất hiện ký tự và lấy giao các mặt nạ đã dịch theo từng ký tự của xâu mẫu. |
+| **CF 813F** | [Bipartite Checking](https://codeforces.com/problemset/problem/813/F) | 2500 | Kiểm tra Hai phía Động Offline (Time SegTree + Rollback DSU) | Ghép cặp thời điểm thêm và thời điểm xóa (hoặc $`q`$) của mỗi cạnh thành các đoạn thời gian trước khi dựng Segment Tree thời gian. |
+| **CF 786B** | [Legacy](https://codeforces.com/problemset/problem/786/B) | 2600 | Dựng Đồ thị Tối ưu bằng Segment Tree + Dijkstra | Dựng một Segment Tree hướng xuống và một hướng lên dùng chung $`n`$ nút lá để mỗi cạnh đoạn chỉ tách thành $`O(\log n)`$ cung. |
+| **Luogu P3527** | [[POI2011] MET-Meteors](https://www.luogu.com.cn/problem/P3527) | 省选/NOI- (~2500 CF eq.) | Tìm kiếm Nhị phân Song song (整体二分) + Fenwick Tree | Tìm kiếm nhị phân đồng thời thời điểm hoàn thành của mọi quốc gia trong khi quét các trận mưa sao băng bằng BIT cộng đoạn. |
+| **Luogu P4389** | [付公主的背包](https://www.luogu.com.cn/problem/P4389) | 省选/NOI- (~2600 CF eq.) | Hàm sinh $`\ln`$ + $`\exp`$ (NTT) cho Cái túi Vô hạn | Lấy logarit hình thức của $`\prod (1 - x^{v_i})^{-1}`$ để biến tích cái túi thành tổng chuỗi điều hòa. |
+| **QOJ #10706** | [Red-Blue MST](https://qoj.ac/problem/10706) | Universal Cup / ICPC (~2600+ CF eq.) | WQS Binary Search / Phân hoạch Matroid | Cộng thêm một khoản phạt đồng nhất $`\lambda`$ vào mọi cạnh cùng một màu và chứng minh trọng số MST thu được lồi theo số cạnh màu đó. |
+| **QOJ #7739** | [Knapsack](https://qoj.ac/problem/7739) | ICPC Nanjing 2023 (~2500+ CF eq.) | Tham lam Cấu trúc + Tách Cái túi | Sắp xếp vật phẩm theo trọng lượng và nhận xét rằng nghiệm tối ưu tách gọn thành cái túi trên tiền tố cộng hậu tố các vật phẩm giá trị lớn nhất lấy miễn phí. |
+
+---
+
+## 7. Trích dẫn Nguồn Gốc
 
 ### 7.1 OI Wiki (`https://oi-wiki.org/`)
 
-1. Parallel Binary Search (整体二分): `https://oi-wiki.org/misc/parallel-binsearch/`
-2. CDQ Divide & Conquer (CDQ 分治): `https://oi-wiki.org/misc/cdq-divide/`
-3. Segment Tree Divide & Conquer on Time (线段树分治): `https://oi-wiki.org/ds/seg-offline/`
-4. Two-Stack Queue / Sliding Window Aggregation (双栈模拟队列): `https://oi-wiki.org/ds/queue/`
-5. Degree-Oriented 3-Cycle & 4-Cycle Counting (三元环 / 四元环计数): `https://oi-wiki.org/graph/rings-count/`
-6. Borůvka's Algorithm & Minimum Spanning Trees: `https://oi-wiki.org/graph/mst/`
-7. Segment-Tree-Optimized Graph Construction (线段树优化建图): `https://oi-wiki.org/ds/seg/`
-8. General Graph Maximum Matching & Tutte Matrix: `https://oi-wiki.org/graph/graph-matching/general-match/`
-9. WQS Binary Search / Aliens Trick (WQS 二分): `https://oi-wiki.org/dp/opt/wqs/`
+1. Tìm kiếm Nhị phân Song song (整体二分): `https://oi-wiki.org/misc/parallel-binsearch/`
+2. Chia để trị CDQ (CDQ 分治): `https://oi-wiki.org/misc/cdq-divide/`
+3. Chia để trị Cây Phân đoạn theo Thời gian (线段树分治): `https://oi-wiki.org/ds/seg-offline/`
+4. Hàng đợi Hai Ngăn xếp / Gộp Cửa sổ Trượt (双栈模拟队列): `https://oi-wiki.org/ds/queue/`
+5. Đếm Chu trình 3 đỉnh & 4 đỉnh Định hướng Bậc (三元环 / 四元环计数): `https://oi-wiki.org/graph/rings-count/`
+6. Thuật toán Borůvka & Cây khung Nhỏ nhất: `https://oi-wiki.org/graph/mst/`
+7. Tối ưu hóa Dựng Đồ thị bằng Cây Phân đoạn (线段树优化建图): `https://oi-wiki.org/ds/seg/`
+8. Ghép cặp Cực đại Đồ thị Tổng quát & Ma trận Tutte: `https://oi-wiki.org/graph/graph-matching/general-match/`
+9. Tìm kiếm Nhị phân WQS / Aliens Trick (WQS 二分): `https://oi-wiki.org/dp/opt/wqs/`
 10. Slope Trick (维护分段线性凸函数): `https://oi-wiki.org/dp/opt/slope-trick/`
-11. Bitset & Bit-Parallelism: `https://oi-wiki.org/lang/bitset/`
-12. Knapsack DP & Binary-Split Optimizations: `https://oi-wiki.org/dp/knapsack/`
-13. String Matching & Shift-And: `https://oi-wiki.org/string/match/`
-14. Fast Fourier Transform & Wildcard Matching: `https://oi-wiki.org/math/poly/fft/`
+11. Bitset & Song song hóa Bit: `https://oi-wiki.org/lang/bitset/`
+12. Quy hoạch động Cái túi & Tối ưu Tách Nhị phân: `https://oi-wiki.org/dp/knapsack/`
+13. Khớp xâu & Shift-And: `https://oi-wiki.org/string/match/`
+14. Biến đổi Fourier Nhanh & Khớp xâu Ký tự Đại diện: `https://oi-wiki.org/math/poly/fft/`
 
-### 7.2 Chinese National Team Papers (国家集训队论文 / NOI & IOI China)
+### 7.2 Luận văn Đội tuyển Quốc gia Trung Quốc (国家集训队论文 / NOI & IOI Trung Quốc)
 
-1. **许昊然 (2013)**, *《浅谈数据结构题的几个非经典解法》* (*On Several Non-Classical Solutions to Data Structure Problems*), IOI 2013 Chinese National Team Paper Collection.
-2. **王钦石 (2012)**, *《浅析一类二分方法》* (*Brief Analysis of a Class of Binary Search Methods*), IOI 2012 Chinese National Team Homework.
-3. **陈丹琦 (2008)**, *《从《Cash》谈一类分治算法的应用》* (*On Applications of a Class of Divide-and-Conquer Algorithms from "Cash"*), IOI 2008 Chinese National Team.
-4. **陈胤伯 (2015)**, *《浅谈图的匹配算法及其应用》* (*On Graph Matching Algorithms and Their Applications*), IOI 2015 Chinese National Team Paper Collection.
-5. **杨家齐 (2017)**, *《基于线性代数的一般图匹配》* (*General Graph Matching Based on Linear Algebra*), IOI 2017 Chinese National Team Candidate Paper.
-6. **袁方舟 (2019)**, *《浅谈杨氏矩阵在信息学竞赛中的应用》* (*On Applications of Young Tableaux in Competitive Programming*), IOI 2019 Chinese National Team Candidate Paper Collection.
-7. **黄佳旭 (2024)**, *《浅谈一类基于线段树分治的信息维护算法》* (*On a Class of Information Maintenance Algorithms Based on Segment Tree Divide & Conquer*), IOI 2024 Chinese National Team Paper Collection.
+1. **许昊然 (2013)**, *《浅谈数据结构题的几个非经典解法》* (*On Several Non-Classical Solutions to Data Structure Problems*), Tuyển tập Luận văn Đội tuyển Quốc gia Trung Quốc IOI 2013.
+2. **王钦石 (2012)**, *《浅析一类二分方法》* (*Brief Analysis of a Class of Binary Search Methods*), Bài tập Đội tuyển Quốc gia Trung Quốc IOI 2012.
+3. **陈丹琦 (2008)**, *《从《Cash》谈一类分治算法的应用》* (*On Applications of a Class of Divide-and-Conquer Algorithms from "Cash"*), Đội tuyển Quốc gia Trung Quốc IOI 2008.
+4. **陈胤伯 (2015)**, *《浅谈图的匹配算法及其应用》* (*On Graph Matching Algorithms and Their Applications*), Tuyển tập Luận văn Đội tuyển Quốc gia Trung Quốc IOI 2015.
+5. **杨家齐 (2017)**, *《基于线性代数的一般图匹配》* (*General Graph Matching Based on Linear Algebra*), Luận văn Dự tuyển Đội tuyển Quốc gia Trung Quốc IOI 2017.
+6. **袁方舟 (2019)**, *《浅谈杨氏矩阵在信息学竞赛中的应用》* (*On Applications of Young Tableaux in Competitive Programming*), Luận văn Dự tuyển Đội tuyển Quốc gia Trung Quốc IOI 2019.
+7. **黄佳旭 (2024)**, *《浅谈一类基于线段树分治的信息维护算法》* (*On a Class of Information Maintenance Algorithms Based on Segment Tree Divide & Conquer*), Tuyển tập Luận văn Đội tuyển Quốc gia Trung Quốc IOI 2024.
 
-### 7.3 International Cross-Checks & Academic Literature
+### 7.3 Đối chiếu Quốc tế & Tài liệu Học thuật
 
 1. **CP-Algorithms — Deleting from a Data Structure in $`O(T(n) \log n)`$:** `https://cp-algorithms.com/data_structures/deleting_from_ds.html`
 2. **CP-Algorithms — Minimum Stack / Minimum Queue:** `https://cp-algorithms.com/data_structures/stack_queue_minimum.html`
@@ -734,6 +734,6 @@ inline int64_t min_cost_strictly_increasing(const std::vector<int64_t>& a) {
 4. **Heikki Hyyrö (2004)**, *Bit-Parallel LCS-length Computation Revisited*, Proceedings of the 15th Australasian Workshop on Combinatorial Algorithms (AWOCA 2004).
 5. **David Pisinger (1999)**, *Linear Time Algorithms for Knapsack Problems with Bounded Weights*, Journal of Algorithms, 33(1), 1–14.
 
-### 7.4 Repository Research Notes
+### 7.4 Ghi chú Nghiên cứu trong Kho lưu trữ
 
-- Full raw verified research notes: [some-other-weird-approachs-of-classical-problems.md](../research/some-other-weird-approachs-of-classical-problems.md)
+- Toàn văn ghi chú nghiên cứu nguồn gốc đã kiểm chứng: [some-other-weird-approachs-of-classical-problems.md](../research/some-other-weird-approachs-of-classical-problems.md)
