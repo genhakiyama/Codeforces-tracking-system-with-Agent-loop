@@ -72,7 +72,7 @@ Every committed Markdown file (`docs/reports/<YYYY-MM-DD>-<slug>.md` and `docs/r
 - [x] All generated Markdown files (`docs/reports/` and `docs/research/`) strictly satisfy GitHub Flavored Markdown (GFM) rendering criteria (repo-relative links, multi-line `$$` display math with blank lines, GFM-safe inline math, properly spaced tables/fences, and no LaTeX inside raw HTML).
 
 ### Milestone 4: Post-Verification Vietnamese Localization
-- [x] After the English version passes Milestone 3 deterministic verification and judging, invoke the `translation` skill (`.agents/skills/translation/SKILL.md`) to rewrite both `docs/reports/<YYYY-MM-DD>-<slug>.md` and `docs/research/<slug>.md` into natural, technically precise Vietnamese using a consistent competitive programming glossary.
+- [x] After the English version passes Milestone 3 deterministic verification and judging, invoke the `translation` skill (`.agents/skills/translation/SKILL.md`) to rewrite `docs/reports/<YYYY-MM-DD>-<slug>.md` into natural, technically precise Vietnamese using a consistent competitive programming glossary.
 - [x] Preserve 100% of mathematical proofs, equations, citations, URLs, repo-relative links, problem IDs, and `C++23` code semantics during translation.
 - [x] Re-run GFM compliance, `C++23` compilation, and `solved_problem_ids` exclusion checks on the Vietnamese outputs before finalizing.
 
