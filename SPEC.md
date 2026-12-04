@@ -24,6 +24,9 @@ When the user commands **`/give me report`** (or **`/give-me-report`**, optional
 5. **Deterministic Verification & Context-Isolated Judging (`workflows/build_loop.py` + `rubric.md`):**
    - Run deterministic guardrails (`docs/` output location, `C++23` compilation, minimum 6–10 problems, zero overlap with `solved_problem_ids`, and GitHub Flavored Markdown formatting checks).
    - Dispatch a fresh-context, read-only Judge against `rubric.md` (never leaking `pass_score`) and iterate fixes until the report converges.
+6. **Vietnamese Localization (`translation` skill — `.agents/skills/translation/SKILL.md`):**
+   - After the English report and research notes pass Milestone 3 verification and judging, invoke the `translation` skill to rewrite both `docs/reports/<YYYY-MM-DD>-<slug>.md` and `docs/research/<slug>.md` into natural, technically precise Vietnamese.
+   - Re-verify GFM compliance, `C++23` compilation, intact citations/URLs, and zero solved-problem overlap after translation.
 
 ## 3. Report Depth & Required Sections
 Every `/give me report` output must explain the topic **in depth** (not surface-level summaries) and include:
@@ -67,6 +70,11 @@ Every committed Markdown file (`docs/reports/<YYYY-MM-DD>-<slug>.md` and `docs/r
 - [x] Every problem in the topic problemset (Codeforces, Luogu, or QOJ) has a verified ID/URL/difficulty and strictly excludes all Codeforces IDs in `data/cf_profile.json` (`solved_problem_ids`).
 - [x] Code snippets compile cleanly with the user's preferred language standard (`C++23`) and respect workspace hygiene.
 - [x] All generated Markdown files (`docs/reports/` and `docs/research/`) strictly satisfy GitHub Flavored Markdown (GFM) rendering criteria (repo-relative links, multi-line `$$` display math with blank lines, GFM-safe inline math, properly spaced tables/fences, and no LaTeX inside raw HTML).
+
+### Milestone 4: Post-Verification Vietnamese Localization
+- [x] After the English version passes Milestone 3 deterministic verification and judging, invoke the `translation` skill (`.agents/skills/translation/SKILL.md`) to rewrite both `docs/reports/<YYYY-MM-DD>-<slug>.md` and `docs/research/<slug>.md` into natural, technically precise Vietnamese using a consistent competitive programming glossary.
+- [x] Preserve 100% of mathematical proofs, equations, citations, URLs, repo-relative links, problem IDs, and `C++23` code semantics during translation.
+- [x] Re-run GFM compliance, `C++23` compilation, and `solved_problem_ids` exclusion checks on the Vietnamese outputs before finalizing.
 
 ## 5. Non-Goals / Constraints
 - No web server or frontend application is required; this is an agent-driven research and reporting system.
