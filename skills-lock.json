@@ -14,6 +14,13 @@
       "skillPath": "skills/engineering/research/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github"
+    },
+    "translation": {
+      "commit": "ac823a127782355339f21aef6c87f1ccff751c84",
+      "computedHash": "2b506cf21fa542bda4ab0fd851adcae2949cc6a24e77f6b85784565af299e9c7",
+      "skillPath": "skills/content/translation/SKILL.md",
+      "source": "kostja94/marketing-skills",
+      "sourceType": "github"
     }
   },
   "version": 2

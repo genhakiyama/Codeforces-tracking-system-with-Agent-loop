@@ -1,287 +1,287 @@
-# Deep Algorithm Report: Sqrt Decomposition (分块 / 根号分治 / 莫队)
+# Báo cáo Chuyên sâu Thuật toán: Chia căn (Sqrt Decomposition / 分块 / 根号分治 / 莫队)
 
-> **Prepared for:** `Raiden_Shougun` (Expert, Rating `1764`, Target Band `1800–2000`, Preferred Language `C++23`)  
-> **Date:** 2026-12-03  
-> **Primary Research Notes:** [sqrt-decomposition.md](../research/sqrt-decomposition.md)
-
----
-
-## 1. Executive Context & Personalization
-
-### Why Sqrt Decomposition Matters Right Now for `Raiden_Shougun`
-
-Your recent rating trajectory shows rapid momentum—climbing from **1240 → 1764** across five consecutive rated rounds (Codeforces Rounds 1131–1137)—backed by strong instincts in **greedy** (29 solved), **math** (25), **constructive algorithms** (18), **data structures** (14), **brute force** (13), and **two pointers** (7). Notably, you have already solved classic high-rated data-structure problems including **455D** (*Sereja and Fun*, deque-per-block sqrt decomposition) and 3000-rated divide-and-conquer/data-structure problems (**526F**, **997E**), yet your profile still shows gaps in systematic **segment trees** (0 solved), **DSU** (2), and **implementation** (3, max rating 1000).
-
-At the **1800–2200** transition (Div. 2 D/E and Div. 1 B/C), **Sqrt Decomposition (分块思想)** and **Sqrt Balancing / Heavy-Light Threshold Decomposition (根号分治)** act as an unusually high-leverage force multiplier:
-
-1. **Direct Bridge from Your Strengths:** Sqrt techniques directly combine your strongest tags (`brute force`, `math`, `two pointers`, `data structures`) into an $`O(n\sqrt{n})`$ framework that solves problems where $`O(\log n)`$ trees either fail outright (non-mergable queries like online range mode, block-sorted order statistics, dynamic modulo sums) or require disproportionately intricate lazy-propagation machinery.
-2. **Low-Boilerplate Contest Insurance:** Because you have 0 solved problems tagged `segment trees` so far, mastering block arrays, step-size thresholding, operation batching, and Mo's algorithm gives you an immediate, low-bug toolkit for range queries and dynamic graph/tree updates while you build out your segment-tree fluency.
-3. **Verdict-Specific Guardrails:** Across your last 126 submissions, your non-AC verdicts are heavily concentrated in **`WRONG_ANSWER` (52/126, 41.3%)**, followed by **`RUNTIME_ERROR` (4)**, **`TIME_LIMIT_EXCEEDED` (4)**, and **`MEMORY_LIMIT_EXCEEDED` (1)**. Sqrt decomposition has a small, well-defined set of classic failure modes that map directly to those verdicts:
-   - *`WRONG_ANSWER`*: Same-block double counting (`bel[l] == bel[r]`), shrinking before expanding in Mo's algorithm, 64-bit integer overflow in frequency-squared/weighted sums, and prefix-XOR `[l-1, r]` off-by-one errors.
-   - *`RUNTIME_ERROR`*: Division by zero when $`B = \lfloor n / \sqrt{m} \rfloor = 0`$, or out-of-bounds block boundaries `R[b] >= n`.
-   - *`TIME_LIMIT_EXCEEDED` / `MEMORY_LIMIT_EXCEEDED`*: Using $`B = \sqrt{n}`$ instead of $`n / \sqrt{m}`$ in Mo's algorithm, `/` and `%` inside hot inner loops, and allocating $`O(n\sqrt{n})`$ 2D DP tables (e.g., CF 103D) instead of grouping queries offline.
-4. **Language Calibration (`C++23`):** All templates and optimizations in this report are written in idiomatic **C++23 (GCC 14-64)**—your primary language (115/126 submissions)—leveraging `std::bit_width`, `std::ranges`, `constexpr` block sizing, and cache-friendly contiguous storage.
+> **Biên soạn cho:** `Raiden_Shougun` (Expert, Rating `1764`, Khung mục tiêu `1800–2000`, Ngôn ngữ ưu tiên `C++23`)  
+> **Ngày:** 2026-12-03  
+> **Ghi chú nghiên cứu nguồn sơ cấp:** [sqrt-decomposition.md](../research/sqrt-decomposition.md)
 
 ---
 
-## 2. Progressive Intuition (Hint-First Pedagogy)
+## 1. Bối cảnh tổng quan & Cá nhân hóa
 
-Rather than treating "sqrt decomposition" as a single data structure, think of it as **the art of balancing two complementary brute-force regimes at a threshold** $B$. Below are three progressive modeling scenarios. Try pausing at each **Observation** before reading the **Mechanism**.
+### Tại sao Chia căn (Sqrt Decomposition) lại đặc biệt quan trọng với `Raiden_Shougun` lúc này
 
-### Scenario A: Range Add & Range Count Less Than $x$ (Why Block Arrays Exist)
+Đà tăng rating gần đây của bạn rất ấn tượng — leo từ **1240 → 1764** qua năm vòng thi tính rating liên tiếp (Codeforces Rounds 1131–1137) — được hậu thuẫn bởi trực giác tốt ở các mảng **greedy** (29 bài), **math** (25), **constructive algorithms** (18), **data structures** (14), **brute force** (13) và **two pointers** (7). Đáng chú ý, bạn đã giải được các bài cấu trúc dữ liệu rating cao kinh điển bao gồm **455D** (*Sereja and Fun*, chia căn dùng deque cho từng khối) và các bài chia để trị / cấu trúc dữ liệu mức 3000 (**526F**, **997E**), nhưng hồ sơ vẫn còn khoảng trống ở **segment trees** bài bản (0 bài), **DSU** (2) và **implementation** (3, rating cao nhất 1000).
 
-*Problem:* Maintain an array $`a[0 \dots n-1]`$ under two operations ($`n, q \le 10^5`$):
-1. Add $v$ to every $a[i]$ for $`i \in [l, r]`$.
-2. Count how many indices $`i \in [l, r]`$ satisfy $a[i] < x$.
+Ở giai đoạn chuyển giao **1800–2200** (Div. 2 D/E và Div. 1 B/C), **Chia căn (Sqrt Decomposition / 分块思想)** và **Phân loại nặng-nhẹ (Heavy-Light Trick / Ngưỡng căn / 根号分治)** đóng vai trò là đòn bẩy có hiệu suất đặc biệt cao:
 
-- **Hint 1 (Obstacle):** Why does a standard Segment Tree struggle here? Storing a sorted vector at each node (Merge Sort Tree) handles static queries in $`O(\log^2 n)`$, *but* a range addition forces you to rebuild partial nodes or maintain dynamic order-statistic trees—pushing time/constants too high.
-- **Hint 2 (Key Observation):** You only need the elements to be sorted *within* small independent chunks! Adding $v$ to an *entire* chunk preserves its internal sorted order—you just shift a single `lazy[b]` offset and query for `< x - lazy[b]`.
-- **Hint 3 (Balancing):** Partition $a$ into chunks of size $B$.
-  - **Full chunks (整块):** At most $n/B$ of them. Update in $O(1)$ (`lazy[b] += v`); query in $`O(\log B)`$ via binary search on the sorted copy.
-  - **Partial chunks (散块):** At most $2$ boundary chunks (left and right). Update brute-force and re-sort in $O(B)$ (using a two-way merge of updated vs. untouched elements!); query brute-force in $O(B)$.
-- **Mechanism:** Balancing $O(B)$ against $`O(\frac{n}{B}\log B)`$ yields $`B^* = \Theta(\sqrt{n \log n})`$ and $`O(\sqrt{n \log n})`$ per operation—no balanced BSTs, ~50 lines of code.
-
-### Scenario B: Dynamic Modulo Sum (Heavy-Light Threshold / 根号分治)
-
-*Problem (CF 1207F):* Maintain an array $`a[1 \dots 5 \cdot 10^5]`$ initialized to $0$ under:
-1. `1 x y`: add $y$ to $a[x]$.
-2. `2 x y`: output $`\sum_{i \equiv y \pmod x} a[i]`$.
-
-- **Hint 1 (Two Extremes):**
-  - If $x$ is **large** (say $`x = 10^5`$), how many indices satisfy $`i \equiv y \pmod x`$? At most $`\lceil n / x \rceil \le 5`$! Direct iteration is practically $O(1)$.
-  - If $x$ is **small** (say $x = 3$), direct iteration touches $n/3$ elements (TLE!). *However*, how many distinct small moduli $`x \le B`$ exist? Only $B$ of them!
-- **Hint 2 (Threshold Split):** Fix a threshold $B$.
-  - Maintain a small 2D table `ans[m][r]` for all $`1 \le m \le B`$ and $`0 \le r < m`$. On point update `a[x] += y`, loop $`m = 1 \dots B`$ and update `ans[m][x % m] += y` in $O(B)$.
-  - On query `(x, y)`: if $`x \le B`$, return `ans[x][y]` in $O(1)$; if $x > B$, sum $a[i]$ for $`i = y, y+x, y+2x, \dots \le n`$ in $O(n / B)$.
-- **Mechanism:** Setting $`B = \sqrt{n} \approx 707`$ balances $O(B)$ updates and $O(n/B)$ queries into $`O(\sqrt{n})`$ **per operation** with $`O(B^2) = O(n)`$ memory.
-
-### Scenario C: Offline Range Queries via Two Pointers (Mo's Algorithm / 莫队)
-
-*Problem:* Given a static array $`a[1 \dots n]`$ and $m$ offline range queries $`[l_i, r_i]`$, suppose you can update your current answer when extending or shrinking the window $[L, R]$ by 1 index in $O(1)$ time (e.g., maintaining $`\sum c_v^2 \cdot v`$ in CF 86D).
-
-- **Hint 1 (Obstacle):** Sorting queries by $`(l_i, r_i)`$ keeps $L$ moving right in $O(n)$ total, *but* $R$ can ping-pong between $1$ and $n$ on every query, costing $O(nm)$.
-- **Hint 2 (Key Observation):** We don't need $L$ to move strictly monotonically—we only need $L$ to stay *within a small leash* of width $B$ while $R$ sweeps monotonically!
-- **Hint 3 (Balancing):** Snap $`l_i`$ into blocks of width $B$ and sort queries by $`(\lfloor l_i / B \rfloor,\ r_i)`$.
-  - Inside each $L$-block, $R$ only moves right: $`\le n`$ total moves per block $`\implies \le \frac{n^2}{B}`$ total $R$-moves across all $`\lceil n/B \rceil`$ blocks.
-  - Between consecutive queries, $L$ moves by at most $B$ inside a block (and $`\le 2B`$ when crossing a block boundary) $`\implies O(mB)`$ total $L$-moves.
-- **Mechanism:** Balancing $`\frac{n^2}{B}`$ and $mB$ gives $`B^* = \frac{n}{\sqrt{m}}`$ and $`O(n\sqrt{m})`$ total pointer moves!
+1. **Cầu nối trực tiếp từ thế mạnh của bạn:** Các kỹ thuật chia căn kết hợp trực tiếp những thẻ mạnh nhất của bạn (`brute force`, `math`, `two pointers`, `data structures`) thành một khung $`O(n\sqrt{n})`$ giải quyết được cả những bài toán mà cây $`O(\log n)`$ hoàn toàn bất lực (các truy vấn không thể gộp như yếu vị đoạn trực tuyến, thống kê thứ tự trên khối đã sắp xếp, tổng theo mô-đun động) hoặc đòi hỏi cơ chế truyền nhãn lười (lazy tag) phức tạp quá mức.
+2. **Bảo hiểm thi đấu ít mã nguồn thừa:** Do bạn chưa có bài `segment trees` nào được giải, việc làm chủ mảng phân khối, phân loại theo ngưỡng bước nhảy, gom lô thao tác và Thuật toán Mo mang lại ngay một bộ công cụ ít lỗi cho truy vấn đoạn và cập nhật đồ thị/cây động trong khi bạn củng cố thêm Segment Tree.
+3. **Hàng rào bảo vệ theo lịch sử verdict:** Trong 126 bài nộp gần nhất, các verdict không phải `AC` tập trung mạnh ở **`WRONG_ANSWER` (52/126, 41.3%)**, tiếp theo là **`RUNTIME_ERROR` (4)**, **`TIME_LIMIT_EXCEEDED` (4)** và **`MEMORY_LIMIT_EXCEEDED` (1)**. Chia căn có một tập nhỏ các lỗi kinh điển tương ứng trực tiếp với các verdict này:
+   - *`WRONG_ANSWER`*: Đếm lặp khi cùng khối (`bel[l] == bel[r]`), thu hẹp trước khi mở rộng trong Thuật toán Mo, tràn số nguyên 64-bit ở tổng bình phương tần suất / tổng có trọng số, và lỗi lệch chỉ số 1 đơn vị `[l-1, r]` ở XOR tiền tố.
+   - *`RUNTIME_ERROR`*: Chia cho 0 khi $`B = \lfloor n / \sqrt{m} \rfloor = 0`$, hoặc tràn biên khối `R[b] >= n`.
+   - *`TIME_LIMIT_EXCEEDED` / `MEMORY_LIMIT_EXCEEDED`*: Dùng $`B = \sqrt{n}`$ thay vì $`n / \sqrt{m}`$ trong Thuật toán Mo, dùng `/` và `%` trong vòng lặp nóng, và cấp phát bảng QHĐ 2 chiều $`O(n\sqrt{n})`$ (ví dụ CF 103D) thay vì gom truy vấn ngoại tuyến.
+4. **Hiệu chỉnh ngôn ngữ (`C++23`):** Toàn bộ mã mẫu và kỹ thuật tối ưu trong báo cáo này được viết bằng **C++23 (GCC 14-64)** chuẩn mực — ngôn ngữ chính của bạn (115/126 bài nộp) — tận dụng `std::bit_width`, `std::ranges`, kích thước khối `constexpr` và lưu trữ liên tiếp thân thiện với bộ nhớ đệm.
 
 ---
 
-## 3. Formal Theory & Proofs
+## 2. Trực giác từng bước (Phương pháp gợi ý trước)
 
-### 3.1 Canonical Block Partitioning & Non-Standard Block Sizes (OI Wiki + 徐明宽 2017)
+Thay vì coi "chia căn" là một cấu trúc dữ liệu đơn lẻ, hãy xem đó là **nghệ thuật cân bằng hai chế độ vét cạn (brute-force) bù trừ cho nhau tại một ngưỡng** $B$. Dưới đây là ba kịch bản mô hình hóa tăng dần. Hãy dừng lại ở từng **Nhận xét / Gợi ý** trước khi đọc **Cơ chế**.
 
-Let $`a[0 \dots n-1]`$ be partitioned into $`K = \lceil n / B \rceil`$ blocks indexed $`0 \dots K-1`$, where:
+### Kịch bản A: Cập nhật đoạn cộng thêm & Truy vấn đoạn đếm số phần tử nhỏ hơn $x$ (Lý do tồn tại Mảng phân khối)
+
+*Bài toán:* Duy trì mảng $`a[0 \dots n-1]`$ với hai thao tác ($`n, q \le 10^5`$):
+1. Cộng $v$ vào mọi $a[i]$ với $`i \in [l, r]`$.
+2. Đếm số chỉ số $`i \in [l, r]`$ thỏa mãn $a[i] < x$.
+
+- **Gợi ý 1 (Trở ngại):** Tại sao một Segment Tree tiêu chuẩn lại gặp khó? Lưu một vector đã sắp xếp tại mỗi nút (Merge Sort Tree) xử lý được truy vấn tĩnh trong $`O(\log^2 n)`$, *nhưng* một phép cộng trên đoạn buộc bạn phải xây dựng lại các nút lẻ hoặc duy trì cây thống kê thứ tự động — đẩy thời gian và hằng số lên quá cao.
+- **Gợi ý 2 (Nhận xét mấu chốt):** Bạn chỉ cần các phần tử được sắp xếp *bên trong* từng khối nhỏ độc lập! Cộng $v$ vào *toàn bộ* một khối giữ nguyên hoàn toàn thứ tự sắp xếp nội bộ của nó — bạn chỉ cần dịch một nhãn lười (lazy tag) `lazy[b]` duy nhất và truy vấn điều kiện `< x - lazy[b]`.
+- **Gợi ý 3 (Cân bằng):** Chia $a$ thành các khối có kích thước khối $B$.
+  - **Khối nguyên (整块):** Có tối đa $n/B$ khối. Cập nhật trong $O(1)$ (`lazy[b] += v`); truy vấn trong $`O(\log B)`$ bằng tìm kiếm nhị phân trên bản sao đã sắp xếp.
+  - **Khối lẻ (散块):** Có tối đa $2$ khối biên (trái và phải). Cập nhật vét cạn và sắp xếp lại trong $O(B)$ (dùng phép trộn 2 chiều giữa các phần tử bị sửa và không bị sửa!); truy vấn vét cạn trong $O(B)$.
+- **Cơ chế:** Cân bằng $O(B)$ với $`O(\frac{n}{B}\log B)`$ cho $`B^* = \Theta(\sqrt{n \log n})`$ và độ phức tạp $`O(\sqrt{n \log n})`$ mỗi thao tác — không cần cây nhị phân cân bằng, chỉ ~50 dòng mã.
+
+### Kịch bản B: Tổng theo mô-đun động (Phân loại nặng-nhẹ / Ngưỡng căn / 根号分治)
+
+*Bài toán (CF 1207F):* Duy trì mảng $`a[1 \dots 5 \cdot 10^5]`$ khởi tạo bằng $0$ với hai thao tác:
+1. `1 x y`: cộng $y$ vào $a[x]$.
+2. `2 x y`: xuất $`\sum_{i \equiv y \pmod x} a[i]`$.
+
+- **Gợi ý 1 (Hai thái cực):**
+  - Nếu $x$ **lớn** (ví dụ $`x = 10^5`$), có bao nhiêu chỉ số thỏa mãn $`i \equiv y \pmod x`$? Tối đa $`\lceil n / x \rceil \le 5`$! Duyệt trực tiếp gần như là $O(1)$.
+  - Nếu $x$ **nhỏ** (ví dụ $x = 3$), duyệt trực tiếp chạm vào $n/3$ phần tử (`TIME_LIMIT_EXCEEDED`!). *Tuy nhiên*, có bao nhiêu mô-đun nhỏ phân biệt $`x \le B`$? Chỉ có đúng $B$ giá trị!
+- **Gợi ý 2 (Chia ngưỡng):** Cố định một ngưỡng $B$.
+  - Duy trì bảng 2 chiều nhỏ `ans[m][r]` cho mọi $`1 \le m \le B`$ và $`0 \le r < m`$. Khi cập nhật điểm `a[x] += y`, duyệt $`m = 1 \dots B`$ và cập nhật `ans[m][x % m] += y` trong $O(B)$.
+  - Khi truy vấn `(x, y)`: nếu $`x \le B`$, trả về `ans[x][y]` trong $O(1)$; nếu $x > B$, tính tổng $a[i]$ với $`i = y, y+x, y+2x, \dots \le n`$ trong $O(n / B)$.
+- **Cơ chế:** Đặt $`B = \sqrt{n} \approx 707`$ cân bằng cập nhật $O(B)$ và truy vấn $O(n/B)$ thành $`O(\sqrt{n})`$ **cho mỗi thao tác** với bộ nhớ $`O(B^2) = O(n)`$.
+
+### Kịch bản C: Truy vấn đoạn ngoại tuyến bằng hai con trỏ (Thuật toán Mo / 莫队)
+
+*Bài toán:* Cho mảng tĩnh $`a[1 \dots n]`$ và $m$ truy vấn đoạn ngoại tuyến $`[l_i, r_i]`$, giả sử bạn có thể cập nhật đáp án hiện tại khi mở rộng hoặc thu hẹp cửa sổ $[L, R]$ đi 1 chỉ số trong thời gian $O(1)$ (ví dụ duy trì $`\sum c_v^2 \cdot v`$ trong CF 86D).
+
+- **Gợi ý 1 (Trở ngại):** Sắp xếp truy vấn theo $`(l_i, r_i)`$ giữ cho $L$ chỉ đi sang phải tổng cộng $O(n)$ bước, *nhưng* $R$ có thể bật qua lại giữa $1$ và $n$ ở mỗi truy vấn, tốn $O(nm)$.
+- **Gợi ý 2 (Nhận xét mấu chốt):** Ta không cần $L$ di chuyển đơn điệu tuyệt đối — ta chỉ cần giữ $L$ *trong một dây xích ngắn* có độ rộng $B$ trong khi $R$ quét đơn điệu!
+- **Gợi ý 3 (Cân bằng):** Chia $`l_i`$ vào các khối độ rộng $B$ và sắp xếp truy vấn theo $`(\lfloor l_i / B \rfloor,\ r_i)`$.
+  - Trong mỗi khối của $L$, $R$ chỉ đi sang phải: $`\le n`$ bước mỗi khối $`\implies \le \frac{n^2}{B}`$ tổng bước dịch $R$ trên toàn bộ $`\lceil n/B \rceil`$ khối.
+  - Giữa hai truy vấn liên tiếp, $L$ di chuyển tối đa $B$ trong cùng khối (và $`\le 2B`$ khi vượt ranh giới khối) $`\implies O(mB)`$ tổng bước dịch $L$.
+- **Cơ chế:** Cân bằng $`\frac{n^2}{B}`$ và $mB$ cho $`B^* = \frac{n}{\sqrt{m}}`$ và tổng cộng $`O(n\sqrt{m})`$ bước dịch con trỏ!
+
+---
+
+## 3. Lý thuyết chính quy & Chứng minh
+
+### 3.1 Phân khối chuẩn & Kích thước khối phi chuẩn (OI Wiki + 徐明宽 2017)
+
+Giả sử $`a[0 \dots n-1]`$ được phân hoạch thành $`K = \lceil n / B \rceil`$ khối đánh số $`0 \dots K-1`$, trong đó:
 
 ```math
 \text{bel}[i] = \lfloor i / B \rfloor, \qquad L_b = b \cdot B, \qquad R_b = \min(n - 1,\ (b + 1) B - 1).
 ```
 
-Any query/update interval $[l, r]$ satisfies one of two mutually exclusive cases:
-1. **Same-block case ($`\text{bel}[l] = \text{bel}[r]`$):** Contains $`r - l + 1 \le B`$ elements, handled in one contiguous pass.
-2. **Multi-block case ($`\text{bel}[l] < \text{bel}[r]`$):** Decomposes cleanly into:
-   - Left partial block: $`[l,\ R_{\text{bel}[l]}]`$ (length $`\le B`$),
-   - Complete interior blocks: $`b \in [\text{bel}[l] + 1,\ \text{bel}[r] - 1]`$ (at most $`\lfloor n / B \rfloor`$ blocks),
-   - Right partial block: $`[L_{\text{bel}[r]},\ r]`$ (length $`\le B`$).
+Bất kỳ đoạn truy vấn/cập nhật $[l, r]$ nào cũng rơi vào đúng một trong hai trường hợp loại trừ lẫn nhau:
+1. **Trường hợp cùng khối ($`\text{bel}[l] = \text{bel}[r]`$):** Chứa $`r - l + 1 \le B`$ phần tử, xử lý trong một vòng lặp liên tiếp duy nhất.
+2. **Trường hợp khác khối ($`\text{bel}[l] < \text{bel}[r]`$):** Phân rã rành mạch thành:
+   - Khối lẻ trái: $`[l,\ R_{\text{bel}[l]}]`$ (độ dài $`\le B`$),
+   - Các khối nguyên ở giữa: $`b \in [\text{bel}[l] + 1,\ \text{bel}[r] - 1]`$ (tối đa $`\lfloor n / B \rfloor`$ khối),
+   - Khối lẻ phải: $`[L_{\text{bel}[r]},\ r]`$ (độ dài $`\le B`$).
 
-#### Theorem 3.1 (AM-GM & Generalized Non-Standard Block Sizing — 徐明宽, CTSC 2017)
+#### Định lý 3.1 (AM-GM & Chọn kích thước khối phi chuẩn tổng quát — 徐明宽, CTSC 2017)
 
-In 《非常规大小分块算法初探》, Xu Mingkuan (2017) proves that fixing $`B = \sqrt{n}`$ is frequently suboptimal when partial-block and full-block costs have asymmetric complexity or exponents. For a general cost function:
+Trong bài báo 《非常规大小分块算法初探》, Xu Mingkuan (2017) chứng minh rằng việc cố định $`B = \sqrt{n}`$ thường xuyên không tối ưu khi chi phí khối lẻ và khối nguyên có độ phức tạp hoặc số mũ bất đối xứng. Với hàm chi phí tổng quát:
 
 ```math
 T(B) = A \cdot B^\alpha + C \cdot \left(\frac{n}{B}\right)^\beta \qquad (A, C, \alpha, \beta > 0),
 ```
 
-setting $`\frac{dT}{dB} = \alpha A B^{\alpha - 1} - \beta C n^\beta B^{-\beta - 1} = 0`$ gives the unique global minimizer:
+giải phương trình đạo hàm $`\frac{dT}{dB} = \alpha A B^{\alpha - 1} - \beta C n^\beta B^{-\beta - 1} = 0`$ cho điểm cực tiểu toàn cục duy nhất:
 
 ```math
 B^* = \left(\frac{\beta C}{\alpha A} \cdot n^\beta\right)^{\frac{1}{\alpha + \beta}} = \Theta\!\left(\left(\frac{C n^\beta}{A}\right)^{\frac{1}{\alpha + \beta}}\right).
 ```
 
-**Canonical Instantiations:**
+**Các trường hợp áp dụng kinh điển:**
 
-| Problem / Technique | Partial / Local Cost | Full / Global Cost | Optimal $`B^*`$ | Resulting Complexity |
+| Bài toán / Kỹ thuật | Chi phí cục bộ / Khối lẻ | Chi phí toàn cục / Khối nguyên | $`B^*`$ tối ưu | Độ phức tạp thu được |
 | :--- | :---: | :---: | :---: | :---: |
-| Standard Block Array (Range Add + Sum) | $O(B)$ | $O(n/B)$ | $`\sqrt{n}`$ | $`O(\sqrt{n})`$ per op |
-| Sorted Block Array (Range Add + Count $< x$) | $O(B)$ (merge rebuild) | $`O(\frac{n}{B}\log B)`$ | $`\sqrt{n \log n}`$ | $`O(\sqrt{n \log n})`$ per op |
-| Ordinary Mo's Algorithm ($n$ elems, $m$ queries) | $O(mB)$ ($L$-moves) | $`O(n^2/B)`$ ($R$-moves) | $`n / \sqrt{m}`$ | $`O(n\sqrt{m})`$ total |
-| 3D Mo's with Point Updates ($n, q, c$) | $O(qB)$ ($L,R$-moves) | $`O(n^2 c / B^2)`$ ($t$-moves) | $`(n^2 c / q)^{1/3}`$ | $`O(n^{5/3})`$ for $`n \approx q \approx c`$ |
-| Operation Batching ($`T_{\text{build}}`$, $`T_{\text{check}}`$) | $`O(q B \cdot T_{\text{check}})`$ | $`O(\frac{q}{B} T_{\text{build}})`$ | $`\sqrt{T_{\text{build}} / T_{\text{check}}}`$ | $`O(q\sqrt{T_{\text{build}} T_{\text{check}}})`$ |
-| Four Russians / $`\pm 1`$ RMQ Micro-Blocks | $`O(2^B)`$ table build | $O(n/B)$ macro RMQ | $`\frac{1}{2}\log_2 n`$ | $O(n)$ build / $O(1)$ query |
+| Mảng phân khối chuẩn (Cộng đoạn + Tổng đoạn) | $O(B)$ | $O(n/B)$ | $`\sqrt{n}`$ | $`O(\sqrt{n})`$ mỗi thao tác |
+| Mảng phân khối sắp xếp (Cộng đoạn + Đếm $< x$) | $O(B)$ (xây lại bằng trộn) | $`O(\frac{n}{B}\log B)`$ | $`\sqrt{n \log n}`$ | $`O(\sqrt{n \log n})`$ mỗi thao tác |
+| Thuật toán Mo cơ bản ($n$ phần tử, $m$ truy vấn) | $O(mB)$ (bước dịch $L$) | $`O(n^2/B)`$ (bước dịch $R$) | $`n / \sqrt{m}`$ | $`O(n\sqrt{m})`$ tổng |
+| Thuật toán Mo 3D có cập nhật điểm ($n, q, c$) | $O(qB)$ (bước dịch $L,R$) | $`O(n^2 c / B^2)`$ (bước dịch $t$) | $`(n^2 c / q)^{1/3}`$ | $`O(n^{5/3})`$ khi $`n \approx q \approx c`$ |
+| Chia khối theo thời gian ($`T_{\text{build}}`$, $`T_{\text{check}}`$) | $`O(q B \cdot T_{\text{check}})`$ | $`O(\frac{q}{B} T_{\text{build}})`$ | $`\sqrt{T_{\text{build}} / T_{\text{check}}}`$ | $`O(q\sqrt{T_{\text{build}} T_{\text{check}}})`$ |
+| Vi khối Four Russians / $`\pm 1`$ RMQ | $`O(2^B)`$ dựng bảng | $O(n/B)$ RMQ vĩ mô | $`\frac{1}{2}\log_2 n`$ | Dựng $O(n)$ / Truy vấn $O(1)$ |
 
 ---
 
-### 3.2 Heavy-Light Threshold Decomposition (根号分治 — 王悦同 2014)
+### 3.2 Phân loại nặng-nhẹ (Heavy-Light Trick / Ngưỡng căn / 根号分治 — 王悦同 2014)
 
-In his seminal NOI National Team paper 《根号算法——不只是分块》 (2014), Wang Yuetong unifies threshold algorithms under a single **Counting-Conservation Principle**:
+Trong bài báo kinh điển của Đội tuyển Quốc gia NOI 《根号算法——不只是分块》 (2014), Wang Yuetong thống nhất các thuật toán chia ngưỡng dưới một **Nguyên lý Bảo toàn Đếm** duy nhất:
 
-> **Lemma 3.2 (Heavy-Object Bound):** Given $k$ objects with non-negative weights $`w_1, \dots, w_k`$ summing to $`W = \sum_{i=1}^k w_i`$, for any threshold $B > 0$, the number of **heavy** objects ($`w_i > B`$) is strictly less than $W / B$.
+> **Bổ đề 3.2 (Cận số lượng đối tượng nặng):** Cho $k$ đối tượng có trọng số không âm $`w_1, \dots, w_k`$ với tổng $`W = \sum_{i=1}^k w_i`$. Với mọi ngưỡng $B > 0$, số lượng đối tượng **nặng** ($`w_i > B`$) nghiêm ngặt nhỏ hơn $W / B$.
 
-#### Proof & Application to Graph Orientation (Triangle Counting / 三元环计数)
+#### Chứng minh & Ứng dụng cho Định hướng đồ thị (Đếm tam giác / 三元环计数)
 
-Given a simple undirected graph $G = (V, E)$ with $`|V| = n, |E| = m`$:
-1. Define a total order $`\prec`$ on vertices: $`u \prec v \iff (\deg(u) < \deg(v)) \lor (\deg(u) = \deg(v) \land u < v)`$.
-2. Orient every edge $`\{u, v\} \in E`$ as a directed edge $`u \to v`$ where $`u \prec v`$. The resulting directed graph $D$ is a **DAG**.
+Cho đồ thị vô hướng đơn $G = (V, E)$ với $`|V| = n, |E| = m`$:
+1. Định nghĩa một thứ tự toàn phần $`\prec`$ trên tập đỉnh: $`u \prec v \iff (\deg(u) < \deg(v)) \lor (\deg(u) = \deg(v) \land u < v)`$.
+2. Định hướng mỗi cạnh $`\{u, v\} \in E`$ thành cung có hướng $`u \to v`$ sao cho $`u \prec v`$. Đồ thị có hướng $D$ thu được là một **DAG**.
 
-**Claim:** Every vertex $`u \in V`$ has out-degree $`\text{outdeg}_D(u) \le \sqrt{2m}`$.
+**Khẳng định:** Mọi đỉnh $`u \in V`$ đều có bán bậc ra $`\text{outdeg}_D(u) \le \sqrt{2m}`$.
 
-**Proof:**
-- *Case 1:* $`\deg_G(u) \le \sqrt{2m}`$. Then trivially $`\text{outdeg}_D(u) \le \deg_G(u) \le \sqrt{2m}`$.
-- *Case 2:* $`\deg_G(u) > \sqrt{2m}`$. Every out-neighbor $v$ of $u$ satisfies $`\deg_G(v) \ge \deg_G(u) > \sqrt{2m}`$. By the Handshaking Lemma, $`\sum_{v \in V} \deg_G(v) = 2m`$, so the number of vertices with degree $`> \sqrt{2m}`$ is strictly less than $`\frac{2m}{\sqrt{2m}} = \sqrt{2m}`$. Hence $`\text{outdeg}_D(u) < \sqrt{2m}`$. $`\blacksquare`$
+**Chứng minh:**
+- *Trường hợp 1:* $`\deg_G(u) \le \sqrt{2m}`$. Khi đó hiển nhiên $`\text{outdeg}_D(u) \le \deg_G(u) \le \sqrt{2m}`$.
+- *Trường hợp 2:* $`\deg_G(u) > \sqrt{2m}`$. Mọi láng giềng ra $v$ của $u$ đều thỏa mãn $`\deg_G(v) \ge \deg_G(u) > \sqrt{2m}`$. Theo Bổ đề Bắt tay (Handshaking Lemma), $`\sum_{v \in V} \deg_G(v) = 2m`$, nên số đỉnh có bậc $`> \sqrt{2m}`$ nghiêm ngặt nhỏ hơn $`\frac{2m}{\sqrt{2m}} = \sqrt{2m}`$. Do đó $`\text{outdeg}_D(u) < \sqrt{2m}`$. $`\blacksquare`$
 
-**Consequence (Triangle Enumeration in $`O(m\sqrt{m})`$):** Every triangle $`\{u, v, w\}`$ with $`u \prec v \prec w`$ appears uniquely as $`u \to v`$, $`u \to w`$, $`v \to w`$. For each $`u \in V`$, mark all out-neighbors $v$ of $u$, then iterate over out-neighbors $w$ of $v$ and check if $w$ is marked. Total work:
+**Hệ quả (Liệt kê tam giác trong $`O(m\sqrt{m})`$):** Mọi tam giác $`\{u, v, w\}`$ với $`u \prec v \prec w`$ xuất hiện duy nhất dưới dạng $`u \to v`$, $`u \to w`$, $`v \to w`$. Với mỗi $`u \in V`$, đánh dấu toàn bộ láng giềng ra $v$ của $u$, rồi duyệt các láng giềng ra $w$ của $v$ và kiểm tra xem $w$ có được đánh dấu hay không. Tổng chi phí:
 
 ```math
 \sum_{u \in V} \sum_{u \to v} \text{outdeg}_D(v) \le \sum_{(u,v) \in E(D)} \sqrt{2m} = O(m\sqrt{m}).
 ```
 
-The same heavy-light principle governs:
-- **Dynamic Graph Queries (CF 398D):** Updates on light vertices ($`\deg \le \sqrt{m}`$) push to neighbors in $`O(\sqrt{m})`$; updates on heavy vertices ($`\deg > \sqrt{m}`$) only mark themselves, and queries scan at most $`2\sqrt{m}`$ heavy neighbors.
-- **Sum-of-Sizes / String Lengths ($`\sum |S_i| = N`$):** At most $`\sqrt{2N}`$ distinct string lengths exist; at most $N/B$ sets/frequencies exceed $B$ (used in CF 1446D2).
-- **Time-Axis Threshold / Periodic Rebuilding (定期重构 — 许昊然 2013):** Buffer at most $B$ updates; query the static global structure plus $`\le B`$ buffered updates; rebuild globally every $B$ updates. As Xu Haoran (2013, 《浅谈数据结构题的几个非经典解法》) emphasizes, periodic rebuilding works **strictly online** and handles **non-decomposable** queries where CDQ divide-and-conquer (offline) and binary grouping (requires merging answers across groups) cannot apply.
+Cùng nguyên lý nặng-nhẹ này chi phối các lớp bài sau:
+- **Truy vấn đồ thị động (CF 398D):** Cập nhật trên đỉnh nhẹ ($`\deg \le \sqrt{m}`$) đẩy thẳng sang các láng giềng trong $`O(\sqrt{m})`$; cập nhật trên đỉnh nặng ($`\deg > \sqrt{m}`$) chỉ tự đánh dấu bản thân, và truy vấn duyệt tối đa $`2\sqrt{m}`$ láng giềng nặng.
+- **Tổng kích thước / Độ dài xâu ($`\sum |S_i| = N`$):** Tồn tại tối đa $`\sqrt{2N}`$ độ dài xâu phân biệt; có tối đa $N/B$ tập hợp/tần suất vượt quá $B$ (dùng trong CF 1446D2).
+- **Ngưỡng trục thời gian / Tái cấu trúc định kỳ (定期重构 — 许昊然 2013):** Lưu đệm tối đa $B$ cập nhật; truy vấn trên cấu trúc toàn cục tĩnh kết hợp $`\le B`$ cập nhật trong bộ đệm; xây dựng lại toàn cục sau mỗi $B$ cập nhật. Như Xu Haoran (2013, 《浅谈数据结构题的几个非经典解法》) nhấn mạnh, tái cấu trúc định kỳ hoạt động **trực tuyến hoàn toàn** và xử lý được các truy vấn **không thể tách gộp** mà chia để trị CDQ (ngoại tuyến) và phân nhóm nhị phân (đòi hỏi gộp đáp án giữa các nhóm) không áp dụng được.
 
 ---
 
-### 3.3 Value-Range Blocking (值域分块) & Asymmetric $`O(1)/O(\sqrt{n})`$ Balancing
+### 3.3 Phân khối trên miền giá trị (值域分块) & Cân bằng bất đối xứng $`O(1)/O(\sqrt{n})`$
 
-When an algorithm performs $U$ updates and $Q$ queries with $`U \gg Q`$ (or $`Q \gg U`$), a Fenwick/Segment Tree pays $`O(\log n)`$ on *both* sides ($`O((U+Q)\log n)`$). **Sqrt Balancing (根号平衡)** pushes the $`\sqrt{n}`$ cost onto the rarer operation:
+Khi một thuật toán thực hiện $U$ lần cập nhật và $Q$ lần truy vấn với $`U \gg Q`$ (hoặc $`Q \gg U`$), Fenwick/Segment Tree phải trả $`O(\log n)`$ ở *cả hai* phía ($`O((U+Q)\log n)`$). **Cân bằng căn (根号平衡)** đẩy chi phí $`\sqrt{n}`$ về phía thao tác ít gặp hơn:
 
-| Structure | Point Update | Prefix / Range / $k$-th Query | Best Paired With |
+| Cấu trúc | Cập nhật điểm | Truy vấn tiền tố / đoạn / nhỏ thứ $k$ | Phối hợp tốt nhất với |
 | :--- | :---: | :---: | :--- |
-| **Value-Range Block** (`cnt[v]`, `bcnt[v/B]`) | $O(1)$ | $`O(\sqrt{V})`$ | Mo's Algorithm ($`U = O(n\sqrt{m}),\ Q = O(m)`$) |
-| **Prefix-Sum Block** (`in_pref`, `blk_pref`) | $`O(\sqrt{n})`$ | $O(1)$ | Secondary Offline Mo's ($`U = O(n),\ Q = O(n\sqrt{m})`$) |
+| **Phân khối miền giá trị** (`cnt[v]`, `bcnt[v/B]`) | $O(1)$ | $`O(\sqrt{V})`$ | Thuật toán Mo ($`U = O(n\sqrt{m}),\ Q = O(m)`$) |
+| **Phân khối tổng tiền tố** (`in_pref`, `blk_pref`) | $`O(\sqrt{n})`$ | $O(1)$ | Thuật toán Mo ngoại tuyến cấp hai ($`U = O(n),\ Q = O(n\sqrt{m})`$) |
 
-**Eliminating $`\log n`$ inside Mo's Algorithm:**
-Suppose each Mo's query asks for the $k$-th smallest element (or range value count) in $[l, r]$. Using a Fenwick tree costs $`O(n\sqrt{m}\log n)`$. Replacing it with a **Value-Range Block** gives $O(1)$ per pointer move and $`O(\sqrt{V})`$ per query:
+**Khử nhân tử $`\log n`$ bên trong Thuật toán Mo:**
+Giả sử mỗi truy vấn Mo hỏi phần tử nhỏ thứ $k$ (hoặc đếm giá trị trong đoạn) trên $[l, r]$. Dùng Fenwick Tree tốn $`O(n\sqrt{m}\log n)`$. Thay bằng **Phân khối trên miền giá trị** cho $O(1)$ mỗi bước dịch con trỏ và $`O(\sqrt{V})`$ mỗi truy vấn:
 
 ```math
-T = O(n\sqrt{m} \cdot 1 + m \cdot \sqrt{V}) = O(n\sqrt{m} + m\sqrt{n}) \quad (\text{after coordinate compression } V \le n).
+T = O(n\sqrt{m} \cdot 1 + m \cdot \sqrt{V}) = O(n\sqrt{m} + m\sqrt{n}) \quad (\text{sau nén tọa độ } V \le n).
 ```
 
 ---
 
-### 3.4 Online Range Mode Theorem (区间众数 — 罗剑桥 2013 & 王子昱 2013)
+### 3.4 Định lý Yếu vị đoạn trực tuyến (区间众数 — 罗剑桥 2013 & 王子昱 2013)
 
-In the 2013 NOI National Team papers (罗剑桥 《浅谈分块思想在一类数据处理问题中的应用》; 王子昱 《分块方法的应用》), online range mode (`[Violet] 蒲公英`, Luogu P4168) is the flagship proof that block decomposition solves **non-mergable** queries (knowing $`\text{mode}(A)`$ and $`\text{mode}(B)`$ gives zero information about $`\text{mode}(A \cup B)`$).
+Trong các bài báo Đội tuyển Quốc gia NOI năm 2013 (罗剑桥 《浅谈分块思想在一类数据处理问题中的应用》; 王子昱 《分块方法的应用》), bài toán yếu vị đoạn trực tuyến (`[Violet] 蒲公英`, Luogu P4168) là minh chứng tiêu biểu nhất cho thấy phân khối giải được các truy vấn **không thể gộp** (biết $`\text{mode}(A)`$ và $`\text{mode}(B)`$ không cung cấp bất kỳ thông tin nào về $`\text{mode}(A \cup B)`$).
 
-#### Theorem 3.3 (Candidate Mode Lemma)
+#### Định lý 3.3 (Bổ đề Tập ứng viên Yếu vị)
 
-Let query $[l, r]$ span complete interior blocks $`b_l, \dots, b_r`$ and partial boundary elements $`S_{\text{part}} = [l, R_{\text{bel}[l]}] \cup [L_{\text{bel}[r]}, r]`$. Then the mode of $[l, r]$ (breaking ties by smallest value) satisfies:
+Giả sử truy vấn $[l, r]$ phủ các khối nguyên bên trong $`b_l, \dots, b_r`$ và tập phần tử khối lẻ biên $`S_{\text{part}} = [l, R_{\text{bel}[l]}] \cup [L_{\text{bel}[r]}, r]`$. Khi đó yếu vị của $[l, r]$ (phá hòa theo giá trị nhỏ nhất) thỏa mãn:
 
 ```math
 \text{mode}([l, r]) \in \bigl\{\text{mode}(b_l, b_r)\bigr\} \cup \{a_i : i \in S_{\text{part}}\}.
 ```
 
-**Proof:** Let $v$ be any value *not* occurring in $`S_{\text{part}}`$, and let $`m^* = \text{mode}(b_l, b_r)`$. Because $v$ has zero occurrences in $`S_{\text{part}}`$,
+**Chứng minh:** Xét một giá trị $v$ bất kỳ *không* xuất hiện trong $`S_{\text{part}}`$, và đặt $`m^* = \text{mode}(b_l, b_r)`$. Vì $v$ xuất hiện $0$ lần trong $`S_{\text{part}}`$, ta có:
 
 ```math
 \text{freq}_{[l,r]}(v) = \text{freq}_{[b_l, b_r]}(v) \le \text{freq}_{[b_l, b_r]}(m^*) \le \text{freq}_{[l,r]}(m^*),
 ```
 
-with equality only possible if $v$ already tied $`m^*`$ on $`[b_l, b_r]`$—in which case $`m^* < v`$ by tie-breaking. Thus $v$ can never strictly beat $`m^*`$. $`\blacksquare`$
+dấu bằng chỉ có thể xảy ra nếu $v$ vốn đã hòa với $`m^*`$ trên $`[b_l, b_r]`$ — khi đó $`m^* < v`$ theo quy tắc phá hòa. Do đó $v$ không bao giờ có thể vượt qua $`m^*`$. $`\blacksquare`$
 
-#### Achieving $`O(n\sqrt{n})`$ Time and $O(n)$ Space (Position-List Upward Scan)
+#### Đạt thời gian $`O(n\sqrt{n})`$ và bộ nhớ $O(n)$ (Quét tăng dần trên danh sách vị trí)
 
-A naive implementation precomputes block-prefix frequencies `pref[b][v]` in $`O(n\sqrt{n})`$ space. To cut space to $O(n)$ (standard in Chinese OI):
-1. Coordinate-compress values to $[0, n-1]$. For each value $v$, store a sorted vector `pos[v]` of all indices where $a[i] = v$, and store each index's rank `rk[i]` inside `pos[a[i]]`.
-2. Precompute only `mode_cnt[b1][b2]` (the maximum frequency in blocks $`b_1 \dots b_2`$) in $`O(n \cdot (n/B)) = O(n\sqrt{n})`$ time and $`O((n/B)^2) = O(n)`$ space.
-3. To answer $[l, r]$: initialize `ans = mode_cnt[bl+1][br-1]`.
-   - For each $i$ in the **left partial block**: while `rk[i] + ans < pos[a[i]].size()` and `pos[a[i]][rk[i] + ans] <= r`, increment `ans`.
-   - For each $i$ in the **right partial block**: while `rk[i] - ans >= 0` and `pos[a[i]][rk[i] - ans] >= l`, increment `ans`.
-4. **Amortized Proof:** `ans` can increase at most $`|S_{\text{part}}| \le 2B`$ times across the entire query! Each `while` iteration either increments `ans` (at most $2B$ times total) or terminates immediately (at most $2B$ times total). Therefore each query runs in $`O(B) = O(\sqrt{n})`$ **worst-case time** and $O(n)$ **total space**. $`\blacksquare`$
+Một cách cài đặt ngây thơ sẽ tiền xử lý mảng tần suất tiền tố theo khối `pref[b][v]` tốn bộ nhớ $`O(n\sqrt{n})`$. Để cắt bộ nhớ xuống $O(n)$ (kỹ thuật chuẩn trong OI Trung Quốc):
+1. Nén tọa độ các giá trị về $[0, n-1]$. Với mỗi giá trị $v$, lưu vector đã sắp xếp `pos[v]` gồm toàn bộ chỉ số có $a[i] = v$, và lưu hạng `rk[i]` của mỗi chỉ số trong `pos[a[i]]`.
+2. Chỉ tiền xử lý `mode_cnt[b1][b2]` (tần suất lớn nhất trong các khối $`b_1 \dots b_2`$) trong thời gian $`O(n \cdot (n/B)) = O(n\sqrt{n})`$ và bộ nhớ $`O((n/B)^2) = O(n)`$.
+3. Để trả lời $[l, r]$: khởi tạo `ans = mode_cnt[bl+1][br-1]`.
+   - Với mỗi $i$ thuộc **khối lẻ trái**: khi `rk[i] + ans < pos[a[i]].size()` và `pos[a[i]][rk[i] + ans] <= r`, tăng `ans`.
+   - Với mỗi $i$ thuộc **khối lẻ phải**: khi `rk[i] - ans >= 0` và `pos[a[i]][rk[i] - ans] >= l`, tăng `ans`.
+4. **Chứng minh khấu hao:** `ans` chỉ có thể tăng tối đa $`|S_{\text{part}}| \le 2B`$ lần trong suốt truy vấn! Mỗi vòng lặp `while` hoặc làm tăng `ans` (tối đa $2B$ lần tổng cộng) hoặc dừng ngay lập tức (tối đa $2B$ lần tổng cộng). Do đó mỗi truy vấn chạy trong **thời gian trường hợp xấu nhất** $`O(B) = O(\sqrt{n})`$ và **tổng bộ nhớ** $O(n)$. $`\blacksquare`$
 
 ---
 
-### 3.5 Mo's Algorithm Complexity & Manhattan MST Equivalence (莫涛 2010)
+### 3.5 Độ phức tạp Thuật toán Mo & Tương đương Cây khung nhỏ nhất Manhattan (莫涛 2010)
 
-#### Theorem 3.4 (Ordinary Mo's Optimal Block Size)
+#### Định lý 3.4 (Kích thước khối tối ưu của Thuật toán Mo cơ bản)
 
-Given array length $n$ and $m$ offline queries $`[l_i, r_i]`$, sort queries by $`(\lfloor l_i / B \rfloor,\ r_i)`$. The total number of pointer transitions is:
+Cho mảng độ dài $n$ và $m$ truy vấn ngoại tuyến $`[l_i, r_i]`$, sắp xếp truy vấn theo $`(\lfloor l_i / B \rfloor,\ r_i)`$. Tổng số bước dịch chuyển con trỏ là:
 
 ```math
-M(B) = \underbrace{\sum_{b=0}^{\lceil n/B \rceil - 1} n}_{\text{monotonic } r\text{-sweep per block}} + \underbrace{m \cdot B}_{\text{intra-block } l\text{-moves}} + \underbrace{\lceil n/B \rceil \cdot 2B}_{\text{block transitions}} \le \frac{n^2}{B} + mB + 2n.
+M(B) = \underbrace{\sum_{b=0}^{\lceil n/B \rceil - 1} n}_{\text{quét } r \text{ đơn điệu mỗi khối}} + \underbrace{m \cdot B}_{\text{dịch } l \text{ trong khối}} + \underbrace{\lceil n/B \rceil \cdot 2B}_{\text{chuyển khối}} \le \frac{n^2}{B} + mB + 2n.
 ```
 
-By AM-GM, $`\frac{n^2}{B} + mB \ge 2n\sqrt{m}`$, with equality at:
+Theo AM-GM, $`\frac{n^2}{B} + mB \ge 2n\sqrt{m}`$, đạt dấu bằng tại:
 
 ```math
 B^* = \max\!\left(1,\ \left\lfloor \frac{n}{\sqrt{m}} \right\rfloor\right) \implies M(B^*) = O(n\sqrt{m}). \qquad \blacksquare
 ```
 
-*(Geometric Insight — 莫涛, 2010年国家集训队作业《小Z的袜子》):* Map each query $`[l_i, r_i]`$ to a point $`p_i = (l_i, r_i) \in [1, n]^2`$. Transitioning from query $i$ to query $j$ requires exactly $`|l_i - l_j| + |r_i - r_j| = \|p_i - p_j\|_1`$ pointer moves. Thus, the optimal query ordering is bounded below by the **Manhattan Minimum Spanning Tree (曼哈顿距离最小生成树)** of $`\{p_1, \dots, p_m\}`$. By a classical packing argument in $`[1, n]^2`$, $m$ points on an $`n \times n`$ grid can have minimum pairwise $`L_1`$ distance $`\Omega(n / \sqrt{m})`$, proving $`\Theta(n\sqrt{m})`$ is **asymptotically tight** for any pointer-shifting algorithm.
+*(Góc nhìn hình học — 莫涛, 2010年国家集训队作业《小Z的袜子》):* Ánh xạ mỗi truy vấn $`[l_i, r_i]`$ thành một điểm $`p_i = (l_i, r_i) \in [1, n]^2`$. Chuyển từ truy vấn $i$ sang truy vấn $j$ tốn đúng $`|l_i - l_j| + |r_i - r_j| = \|p_i - p_j\|_1`$ bước dịch con trỏ. Vì vậy, thứ tự truy vấn tối ưu bị chặn dưới bởi **Cây khung nhỏ nhất khoảng cách Manhattan (曼哈顿距离最小生成树)** của $`\{p_1, \dots, p_m\}`$. Bằng lập luận đóng gói (packing argument) kinh điển trên lưới $`[1, n]^2`$, $m$ điểm trên lưới $`n \times n`$ có thể có khoảng cách $`L_1`$ nhỏ nhất giữa hai điểm bất kỳ là $`\Omega(n / \sqrt{m})`$, chứng minh cận $`\Theta(n\sqrt{m})`$ là **chặt tiệm cận** đối với mọi thuật toán dịch con trỏ.
 
-#### Theorem 3.5 (3D Mo's with Point Updates / 带修改莫队)
+#### Định lý 3.5 (Thuật toán Mo 3D có cập nhật điểm / 带修改莫队)
 
-Augment each query with timestamp $`t_i`$ (number of point updates before query $i$), and sort by $`(\lfloor l_i / B \rfloor,\ \lfloor r_i / B \rfloor,\ t_i)`$. With $n$ elements, $q$ queries, and $c$ updates:
-- $L$-moves: $`\le qB`$; $R$-moves: $`\le qB + \frac{n^2}{B}`$;
-- $T$-moves: for each of the $`\le \frac{n}{B} \cdot \frac{n}{B} = \frac{n^2}{B^2}`$ pairs of $`(L\text{-block}, R\text{-block})`$, $t$ sweeps monotonically across $[0, c]$, costing $`\le \frac{n^2 c}{B^2}`$.
+Gắn thêm mốc thời gian $`t_i`$ (số cập nhật điểm trước truy vấn $i$) cho mỗi truy vấn, và sắp xếp theo $`(\lfloor l_i / B \rfloor,\ \lfloor r_i / B \rfloor,\ t_i)`$. Với $n$ phần tử, $q$ truy vấn và $c$ cập nhật:
+- Bước dịch $L$: $`\le qB`$; bước dịch $R$: $`\le qB + \frac{n^2}{B}`$;
+- Bước dịch $T$: với mỗi cặp trong tối đa $`\frac{n}{B} \cdot \frac{n}{B} = \frac{n^2}{B^2}`$ cặp `(khối L, khối R)`, $t$ quét đơn điệu trên $[0, c]$, tốn $`\le \frac{n^2 c}{B^2}`$.
 
-Balancing $`qB = \frac{n^2 c}{B^2}`$ gives:
+Cân bằng $`qB = \frac{n^2 c}{B^2}`$ cho:
 
 ```math
 B^* = \left(\frac{n^2 c}{q}\right)^{1/3} \implies T(B^*) = O\!\left(q^{2/3} n^{2/3} c^{1/3}\right).
 ```
 
-When $`n \approx q \approx c`$, $`B^* = n^{2/3}`$ and total pointer moves are $`O(n^{5/3})`$. $`\blacksquare`$
+Khi $`n \approx q \approx c`$, $`B^* = n^{2/3}`$ và tổng số bước dịch con trỏ là $`O(n^{5/3})`$. $`\blacksquare`$
 
 ---
 
-### 3.6 Block Linked List (块状链表 — 苏煜 2008/2009) & Sqrt Tree (OI Wiki)
+### 3.6 Danh sách liên kết khối (块状链表 — 苏煜 2008/2009) & Sqrt Tree (OI Wiki)
 
-- **Block Linked List (苏煜, 2008/2009 《对块状链表的一点研究》):** Stores a dynamic sequence as a linked list of fixed-capacity chunks with target size $`B = \Theta(\sqrt{n})`$. Enforcing two invariants—**Split** whenever $`\text{sz}(u) > 2B`$ into two chunks of size $`\approx B`$, and **Merge** adjacent chunks whenever $`\text{sz}(u) + \text{sz}(v) \le B`$—guarantees that at most $`2n/B = O(\sqrt{n})`$ chunks exist at any time (since any two adjacent chunks have combined size $> B$). Therefore positional lookup, range insert, range delete, and substring extraction all run in $`O(\sqrt{n})`$ **worst-case time**, serving as a cache-friendly, zero-rotation alternative to Splay/Treap (NOI 2003 *Editor*).
-- **Sqrt Tree (OI Wiki `ds/sqrt-tree`):** Supports any **associative semigroup** $`\oplus`$ (no idempotency or invertibility needed—works for matrix multiplication and modular products).
-  - Divide $n$ into $`\sqrt{n}`$ blocks of size $`\sqrt{n}`$; precompute `prefix[i]` and `suffix[i]` inside each block in $O(n)$, plus `between[b1][b2]` across full blocks in $`O((\sqrt{n})^2) = O(n)`$; recurse inside each block to handle intra-block queries.
-  - Recurrence $`T(n) = \sqrt{n} \cdot T(\sqrt{n}) + O(n)`$ has depth $`O(\log \log n)`$, giving $`O(n \log \log n)`$ **build time and memory**.
-  - Padding $n$ to a power of $2$ lets you find the highest level where $l$ and $r$ lie in different blocks in $O(1)$ via `std::bit_width(static_cast<unsigned>(l ^ r))`, answering static range queries in $O(1)$ (at most 2 merges: `suffix[l] ⊕ between[bl+1][br-1] ⊕ prefix[r]`). Point updates take $`O(\sqrt{n})`$ using an index Sqrt Tree on the $`\sqrt{n}`$ block aggregates.
+- **Danh sách liên kết khối (苏煜, 2008/2009 《对块状链表的一点研究》):** Lưu dãy động dưới dạng danh sách liên kết các mảng dung lượng cố định với kích thước mục tiêu $`B = \Theta(\sqrt{n})`$. Duy trì hai bất biến (invariant) — **Tách khối (Split)** mỗi khi $`\text{sz}(u) > 2B`$ thành hai khối kích thước $`\approx B`$, và **Gộp khối (Merge)** hai khối kề nhau mỗi khi $`\text{sz}(u) + \text{sz}(v) \le B`$ — đảm bảo tại mọi thời điểm tồn tại tối đa $`2n/B = O(\sqrt{n})`$ khối (vì hai khối kề nhau bất kỳ luôn có tổng kích thước $> B$). Do đó định vị theo chỉ số, chèn đoạn, xóa đoạn và trích xuất xâu con đều chạy trong **thời gian trường hợp xấu nhất** $`O(\sqrt{n})`$, là giải pháp thân thiện bộ nhớ đệm, không cần phép xoay cây để thay thế Splay/Treap (NOI 2003 *Editor*).
+- **Sqrt Tree (OI Wiki `ds/sqrt-tree`):** Hỗ trợ mọi **nửa nhóm kết hợp (associative semigroup)** $`\oplus`$ (không cần tính lũy đẳng hay nghịch đảo — dùng được cho nhân ma trận và tích modulo).
+  - Chia $n$ thành $`\sqrt{n}`$ khối kích thước $`\sqrt{n}`$; tiền xử lý `prefix[i]` và `suffix[i]` trong từng khối trong $O(n)$, cộng với bảng `between[b1][b2]` trên các khối nguyên trong $`O((\sqrt{n})^2) = O(n)`$; đệ quy vào từng khối để xử lý truy vấn nội khối.
+  - Hệ thức truy hồi $`T(n) = \sqrt{n} \cdot T(\sqrt{n}) + O(n)`$ có độ sâu $`O(\log \log n)`$, cho **thời gian xây dựng và bộ nhớ** $`O(n \log \log n)`$.
+  - Đệm $n$ lên lũy thừa của $2$ cho phép tìm tầng cao nhất nơi $l$ và $r$ thuộc hai khối khác nhau trong $O(1)$ qua `std::bit_width(static_cast<unsigned>(l ^ r))`, trả lời truy vấn đoạn tĩnh trong $O(1)$ (tối đa 2 phép gộp: `suffix[l] ⊕ between[bl+1][br-1] ⊕ prefix[r]`). Cập nhật điểm tốn $`O(\sqrt{n})`$ nhờ một Sqrt Tree chỉ số trên $`\sqrt{n}`$ giá trị tổng hợp khối.
 
 ---
 
-## 4. Variants, Extensions & Constant-Factor Optimizations
+## 4. Biến thể, Mở rộng & Tối ưu hằng số
 
-### 4.1 The Mo's Algorithm Ecosystem
+### 4.1 Hệ sinh thái Thuật toán Mo (Mo's Algorithm)
 
-1. **Odd-Even Parity Sort (奇偶性排序):** Sort queries with odd $`\text{bel}[l]`$ by $r$ ascending and even $`\text{bel}[l]`$ by $r$ descending. When moving from block $b$ to $b+1$, $r$ sweeps *back* instead of jumping across $[1, n]$, cutting runtime by **30–50%** in practice.
-2. **Hilbert Curve Ordering:** Sort queries by the 2D Hilbert curve index of $(l, r)$. Achieves $`O(n\sqrt{m})`$ with even tighter locality on clustered/adversarial query distributions (requires rounding $n$ up to a power of $2$).
-3. **Rollback Mo's (回滚莫队 / 不删除莫队):** Essential when `add(x)` is $O(1)$ (e.g., max frequency or max gap between equal values) but `del(x)` requires a heap/set.
-   - Answer same-block queries ($`r - l \le B`$) by brute force in $O(B)$ and reset.
-   - Group remaining queries by $`\text{bel}[l]`$ and sort **strictly by $r$ ascending** (*never* use odd-even parity sort!).
-   - Anchor `curR = R[b]`, `curL = R[b] + 1`. Expand `curR` permanently; snapshot `saved_ans = ans`; expand `curL` left to `q.l`; record answer; then undo `curL` back to `R[b] + 1` and restore `ans = saved_ans`.
-4. **Tree Mo's (树上莫队):** Flatten the tree with an **Euler Bracket Tour (括号序)** of length $2n$ (`in[u]` on entry, `out[u]` on exit). For path $(u, v)$ with `in[u] <= in[v]`:
-   - If $`u = \text{LCA}(u, v)`$: query `[in[u], in[v]]`.
-   - Else: query `[out[u], in[v]]` and **temporarily toggle** $`\text{LCA}(u, v)`$ before reading the answer.
-   - Maintain `vis[u]` (parity toggle): off-path subtree nodes appear twice and cancel out; path nodes appear once.
-5. **Secondary Offline Mo's (莫队二次离线 — lxl, 2018, Ynoi):** When each pointer move $x$ computes a prefix-differentiable contribution $f(x, [l, r]) = f(x, [1, r]) - f(x, [1, l-1])$ in $O(k)$ time, naive Mo's takes $`O(n\sqrt{m}\cdot k)`$. Moving $`r \to r'`$ splits into $`\sum_{x=r+1}^{r'} f(x, [1, x-1])`$ (precomputed in $O(nk)$) minus $`\sum_{x=r+1}^{r'} f(x, [1, l-1])`$ (attached as a single offline interval task `[r+1, r']` at prefix `l-1`). A single left-to-right sweep performs $O(n)$ updates and $`O(n\sqrt{m})`$ $O(1)$-queries (via prefix-sum blocking), dropping complexity to $`O(n\sqrt{m} + nk)`$ **time and $O(n+m)$ memory**.
+1. **Sắp xếp chẵn-lẻ (Odd-Even Parity Sort / 奇偶性排序):** Sắp xếp các truy vấn có $`\text{bel}[l]`$ lẻ theo $r$ tăng dần và $`\text{bel}[l]`$ chẵn theo $r$ giảm dần. Khi chuyển từ khối $b$ sang $b+1$, $r$ quét *ngược lại* thay vì nhảy ngang qua $[1, n]$, giảm thời gian chạy thực tế khoảng **30–50%**.
+2. **Sắp xếp theo đường cong Hilbert (Hilbert Curve Ordering):** Sắp xếp truy vấn theo chỉ số đường cong Hilbert 2D của $(l, r)$. Đạt $`O(n\sqrt{m})`$ với tính cục bộ còn chặt hơn trên các phân bố truy vấn cụm/đối kháng (yêu cầu làm tròn $n$ lên lũy thừa của $2$).
+3. **Thuật toán Mo quay lui (Rollback Mo's Algorithm / 回滚莫队 / 不删除莫队):** Thiết yếu khi `add(x)` tốn $O(1)$ (ví dụ tần suất lớn nhất hoặc khoảng cách lớn nhất giữa hai phần tử bằng nhau) nhưng `del(x)` phải dùng heap/set.
+   - Trả lời các truy vấn cùng khối ($`r - l \le B`$) bằng vét cạn trong $O(B)$ rồi xóa trạng thái.
+   - Gom các truy vấn còn lại theo $`\text{bel}[l]`$ và sắp xếp **nghiêm ngặt theo $r$ tăng dần** (*tuyệt đối không* dùng sắp xếp chẵn-lẻ!).
+   - Cố định mốc `curR = R[b]`, `curL = R[b] + 1`. Mở rộng `curR` vĩnh viễn; chụp trạng thái `saved_ans = ans`; mở rộng `curL` sang trái tới `q.l`; ghi nhận đáp án; rồi hoàn tác `curL` về `R[b] + 1` và khôi phục `ans = saved_ans`.
+4. **Thuật toán Mo trên cây (Tree Mo's / 树上莫队):** Trải phẳng cây bằng **Hành trình ngoặc Euler (括号序)** độ dài $2n$ (`in[u]` khi vào, `out[u]` khi ra). Với đường đi $(u, v)$ thỏa `in[u] <= in[v]`:
+   - Nếu $`u = \text{LCA}(u, v)`$: truy vấn `[in[u], in[v]]`.
+   - Ngược lại: truy vấn `[out[u], in[v]]` và **tạm thời bật/tắt** $`\text{LCA}(u, v)`$ trước khi đọc đáp án.
+   - Duy trì `vis[u]` (đảo chẵn-lẻ): các đỉnh cây con ngoài đường đi xuất hiện hai lần và tự triệt tiêu; các đỉnh trên đường đi xuất hiện một lần.
+5. **Thuật toán Mo ngoại tuyến cấp hai (Secondary Offline Mo's / 莫队二次离线 — lxl, 2018, Ynoi):** Khi mỗi bước dịch con trỏ $x$ tính đóng góp có tính hiệu tiền tố $f(x, [l, r]) = f(x, [1, r]) - f(x, [1, l-1])$ trong $O(k)$, Thuật toán Mo thường tốn $`O(n\sqrt{m}\cdot k)`$. Dịch $`r \to r'`$ tách thành $`\sum_{x=r+1}^{r'} f(x, [1, x-1])`$ (tiền xử lý trong $O(nk)$) trừ $`\sum_{x=r+1}^{r'} f(x, [1, l-1])`$ (gắn thành một tác vụ đoạn ngoại tuyến `[r+1, r']` tại tiền tố `l-1`). Một lần quét trái sang phải thực hiện $O(n)$ cập nhật và $`O(n\sqrt{m})`$ truy vấn $O(1)$ (qua phân khối tổng tiền tố), giảm độ phức tạp xuống **thời gian** $`O(n\sqrt{m} + nk)`$ và **bộ nhớ** $O(n+m)$.
 
-### 4.2 Tree Block Decomposition & Periodic Rebuilding
+### 4.2 Phân khối trên cây & Tái cấu trúc định kỳ
 
-- **Royal Federation Tree Blocking (王室联邦分块, SCOI 2005 / OI Wiki `ds/tree-decompose`):** DFS with a stack of unassigned nodes. After visiting each child $v$ of $u$, if the stack grew by $`\ge B`$, pop those nodes into a new block with **capital (省会)** $u$. Merge leftover root nodes into the last block. Guarantees every block has size in $[B, 3B]$ and forms a connected component (with its capital) of diameter $`\le 3B`$.
-- **Operation Batching on Trees (CF 342E *Xenia and Tree*):** Buffer up to $`B = \sqrt{q}`$ newly painted red nodes. Query `dist(u)` = $`\min(\text{bfs\_dist}[u],\ \min_{v \in \text{buf}} \text{dist}_{\text{LCA}}(u, v))`$. Every $B$ updates, run one $O(n)$ multi-source BFS from all red nodes and clear the buffer. Using Euler-tour + Sparse Table $O(1)$ LCA yields $`O((n + q)\sqrt{q})`$.
-- **Block Jump Pointers (CF 13E *Holes*):** For each index $i$, precompute `next_out[i]` (first index outside `bel[i]`), `steps[i]` (jumps to exit `bel[i]`), and `last[i]` (last valid index before exiting). Point updates rebuild only block `bel[i]` right-to-left in $`O(\sqrt{n})`$; queries hop block-by-block in $`O(\sqrt{n})`$.
+- **Phân khối cây Liên bang Hoàng gia (王室联邦分块, SCOI 2005 / OI Wiki `ds/tree-decompose`):** DFS với ngăn xếp lưu các đỉnh chưa gán khối. Sau khi thăm mỗi con $v$ của $u$, nếu ngăn xếp tăng thêm $`\ge B`$, lấy các đỉnh đó tạo khối mới với **thủ phủ (省会)** $u$. Gộp phần dư ở gốc vào khối cuối. Đảm bảo mọi khối có kích thước trong $[B, 3B]$ và tạo thành thành phần liên thông (cùng thủ phủ) có đường kính $`\le 3B`$.
+- **Gom lô thao tác trên cây (CF 342E *Xenia and Tree*):** Lưu đệm tối đa $`B = \sqrt{q}`$ đỉnh mới tô đỏ. Truy vấn `dist(u)` = $`\min(\text{bfs\_dist}[u],\ \min_{v \in \text{buf}} \text{dist}_{\text{LCA}}(u, v))`$. Sau mỗi $B$ cập nhật, chạy một lần BFS đa nguồn $O(n)$ từ tất cả đỉnh đỏ và xóa bộ đệm. Dùng Euler-tour + Sparse Table LCA $O(1)$ cho $`O((n + q)\sqrt{q})`$.
+- **Con trỏ nhảy thoát khối (CF 13E *Holes*):** Với mỗi chỉ số $i$, tiền xử lý `next_out[i]` (chỉ số đầu tiên bên ngoài `bel[i]`), `steps[i]` (số bước nhảy để thoát `bel[i]`) và `last[i]` (chỉ số hợp lệ cuối cùng trước khi thoát). Cập nhật điểm chỉ xây dựng lại duy nhất khối `bel[i]` từ phải sang trái trong $`O(\sqrt{n})`$; truy vấn nhảy qua từng khối trong $`O(\sqrt{n})`$.
 
-### 4.3 Constant-Factor & Cache Optimizations (C++23 / GCC 14)
+### 4.3 Tối ưu hằng số & Bộ nhớ đệm (`C++23` / `GCC` 14)
 
-1. **Kill `/` and `%` in Hot Loops:** Integer division takes ~15–40 CPU cycles on x86-64. Precompute `bel[i]`, `L[b]`, `R[b]` once, or use a compile-time power-of-two `constexpr int B = 256;` (`i >> 8`, `i & 255`) when $`n \approx 10^5`$.
-2. $O(B)$ **Merge-Sort Partial Rebuild:** When updating a partial range `[l, r]` inside a sorted block (Template A below), the modified elements preserve their relative order among themselves, and the untouched elements preserve theirs! Partition the sorted block into two already-sorted lists (`touched`, `untouched`) in $O(B)$ and call `std::merge` in $O(B)$ instead of `std::sort` ($`O(B \log B)`$).
-3. **Avoid $`O(n\sqrt{n})`$ 2D DP Tables (MLE Guardrail):** In step-size problems like CF 103D ($`n = 3 \cdot 10^5`$), storing `dp[n][B]` in `int64_t` consumes $`\sim 1.3\text{ GB}`$ (MLE). Instead, **group small-step queries offline by step size** $`b \le B`$ and reuse a single 1D array of size $n$ ($O(n)$ memory).
-4. **Decision Matrix — When to Use Sqrt vs. Alternatives:**
+1. **Loại bỏ `/` và `%` trong vòng lặp nóng:** Phép chia nguyên tốn ~15–40 chu kỳ CPU trên x86-64. Hãy tiền xử lý `bel[i]`, `L[b]`, `R[b]` một lần, hoặc dùng hằng số lũy thừa của 2 tại thời điểm biên dịch `constexpr int B = 256;` (`i >> 8`, `i & 255`) khi $`n \approx 10^5`$.
+2. **Xây dựng lại khối lẻ bằng trộn sắp xếp (Merge-Sort) trong** $O(B)$: Khi cập nhật một đoạn lẻ `[l, r]` trong khối đã sắp xếp (Mẫu A bên dưới), các phần tử bị sửa vẫn giữ nguyên thứ tự tương đối với nhau, và các phần tử không bị sửa cũng vậy! Tách khối đã sắp xếp thành hai danh sách đã có thứ tự (`touched`, `untouched`) trong $O(B)$ rồi gọi `std::merge` trong $O(B)$ thay vì `std::sort` ($`O(B \log B)`$).
+3. **Tránh bảng QHĐ 2 chiều $`O(n\sqrt{n})`$ (Hàng rào chống MLE):** Trong các bài ngưỡng bước nhảy như CF 103D ($`n = 3 \cdot 10^5`$), lưu `dp[n][B]` kiểu `int64_t` ngốn $`\sim 1.3\text{ GB}`$ (MLE). Thay vào đó, hãy **gom các truy vấn bước nhỏ ngoại tuyến theo bước nhảy** $`b \le B`$ và tái sử dụng một mảng 1 chiều duy nhất kích thước $n$ (bộ nhớ $O(n)$).
+4. **Ma trận quyết định — Khi nào dùng Chia căn so với cấu trúc khác:**
 
-| Scenario | Best Choice | Why |
+| Kịch bản | Lựa chọn tốt nhất | Lý do |
 | :--- | :--- | :--- |
-| Associative monoid + distributive lazy (Range Add + Range Max/Sum) | **Segment Tree / Fenwick** | $`O(\log n)`$ beats $`O(\sqrt{n})`$ cleanly |
-| Non-mergable range query (Range Mode, Range Add + Count $< x$, Block Jumps) | **Block Array (分块)** | Segment tree cannot merge in $O(1)$ |
-| Offline range query with $O(1)$ endpoint add/remove | **Mo's Algorithm** | $`O(n\sqrt{m})`$, minimal code, handles non-decomposable stats |
-| Step-size / Modulo / Degree / Frequency threshold | **Heavy-Light Threshold (根号分治)** | Splits into two trivial $`O(\sqrt{n})`$ regimes |
-| Online dynamic updates + expensive global query (e.g., shortest distance on tree) | **Operation Batching (定期重构)** | Avoids dynamic centroid/LCT implementation overhead |
-| Static semigroup query (non-idempotent, e.g., matrix product mod $M$) in $O(1)$ | **Sqrt Tree** | $`O(n\log\log n)`$ build, $O(1)$ query |
+| Vị nhóm kết hợp + nhãn lười phân phối (Cộng đoạn + Max/Tổng đoạn) | **Segment Tree / Fenwick** | $`O(\log n)`$ thắng gọn $`O(\sqrt{n})`$ |
+| Truy vấn đoạn không thể gộp (Yếu vị đoạn, Cộng đoạn + Đếm $< x$, Nhảy khối) | **Mảng phân khối (分块)** | Segment Tree không thể gộp trong $O(1)$ |
+| Truy vấn đoạn ngoại tuyến với thêm/xóa đầu mút $O(1)$ | **Thuật toán Mo** | $`O(n\sqrt{m})`$, mã ngắn gọn, xử lý được thống kê không tách gộp được |
+| Ngưỡng bước nhảy / Mô-đun / Bậc đồ thị / Tần suất | **Phân loại nặng-nhẹ (根号分治)** | Tách thành hai chế độ $`O(\sqrt{n})`$ tầm thường |
+| Cập nhật động trực tuyến + truy vấn toàn cục đắt (vd khoảng cách ngắn nhất trên cây) | **Chia khối theo thời gian (定期重构)** | Tránh gánh nặng cài đặt Centroid động / LCT |
+| Truy vấn nửa nhóm tĩnh (không lũy đẳng, vd tích ma trận mod $M$) trong $O(1)$ | **Sqrt Tree** | Xây dựng $`O(n\log\log n)`$, truy vấn $O(1)$ |
 
 ---
 
-## 5. Idiomatic Reference Implementation (`C++23`) & Pitfall Guardrails
+## 5. Cài đặt chuẩn mẫu (`C++23`) & Hàng rào tránh bẫy
 
-### Template A: Block Array — Range Add & Range Count $< x$ ($O(B)$ Merge Rebuild)
+### Mẫu A: Mảng phân khối — Cập nhật đoạn cộng thêm & Truy vấn đoạn đếm $< x$ (Xây dựng lại bằng trộn trong $O(B)$)
 
-Demonstrates division-free block boundaries, explicit `bl == br` protection, lazy offset shifting, and $O(B)$ two-way `std::merge` partial rebuilds.
+Minh họa biên khối không dùng phép chia, bảo vệ tường minh nhánh `bl == br`, dịch nhãn lười (lazy tag), và xây dựng lại khối lẻ trong $O(B)$ bằng `std::merge` hai chiều.
 
 ```cpp
 #include <algorithm>
@@ -294,12 +294,12 @@ struct SortedBlockArray {
     int n, B, num_blocks;
     std::vector<int64_t> a, lazy;
     std::vector<int> bel, L, R;
-    // Store (value, original_index) sorted by value inside each block
+    // Lưu cặp (giá trị, chỉ số gốc) đã sắp xếp tăng dần theo giá trị trong từng khối
     std::vector<std::vector<std::pair<int64_t, int>>> sorted_blk;
 
     explicit SortedBlockArray(const std::vector<int64_t>& init)
         : n(static_cast<int>(init.size())), a(init) {
-        // Optimal B = sqrt(n * log2(n)) for O(B) rebuild vs O((n/B) log B) query
+        // Kích thước khối tối ưu B = sqrt(n * log2(n)) cho xây lại O(B) và truy vấn O((n/B) log B)
         double lg = std::max(1.0, std::log2(std::max(2, n)));
         B = std::max(1, static_cast<int>(std::sqrt(n * lg)));
         num_blocks = (n + B - 1) / B;
@@ -322,7 +322,7 @@ struct SortedBlockArray {
         }
     }
 
-    // O(B) merge-rebuild of a single partial block [l, r] += delta
+    // Xây dựng lại khối lẻ [l, r] += delta trong O(B) bằng phép trộn
     void add_partial(int b, int l, int r, int64_t delta) {
         for (int i = l; i <= r; ++i) a[i] += delta;
         std::vector<std::pair<int64_t, int>> touched, untouched;
@@ -340,10 +340,10 @@ struct SortedBlockArray {
         std::ranges::merge(touched, untouched, std::back_inserter(sorted_blk[b]));
     }
 
-    // Add delta to a[l..r] (0-indexed, inclusive)
+    // Cộng delta vào a[l..r] (đánh chỉ số từ 0, đoạn đóng)
     void range_add(int l, int r, int64_t delta) {
         int bl = bel[l], br = bel[r];
-        if (bl == br) { // CRITICAL: prevent double-updating same block
+        if (bl == br) { // QUAN TRỌNG: tránh cập nhật lặp khi cùng một khối
             add_partial(bl, l, r, delta);
             return;
         }
@@ -352,10 +352,10 @@ struct SortedBlockArray {
         add_partial(br, L[br], r, delta);
     }
 
-    // Count indices i in [l..r] with true value < x
+    // Đếm số chỉ số i trong [l..r] có giá trị thực < x
     int range_count_less(int l, int r, int64_t x) const {
         int bl = bel[l], br = bel[r], res = 0;
-        if (bl == br) { // CRITICAL: prevent double-counting same block
+        if (bl == br) { // QUAN TRỌNG: tránh đếm lặp khi cùng một khối
             int64_t thresh = x - lazy[bl];
             for (int i = l; i <= r; ++i) res += (a[i] < thresh);
             return res;
@@ -377,9 +377,9 @@ struct SortedBlockArray {
 };
 ```
 
-### Template B: Ordinary Mo's Algorithm (Odd-Even Parity Sort) + $`O(1)/O(\sqrt{V})`$ Value-Range Block
+### Mẫu B: Thuật toán Mo cơ bản (Sắp xếp chẵn-lẻ) + Phân khối miền giá trị $`O(1)/O(\sqrt{V})`$
 
-Demonstrates optimal $`B = \max(1, \lfloor n / \sqrt{m} \rfloor)`$, odd-even parity sorting, strict **expand-before-shrink** pointer order, 64-bit accumulators (CF 86D pattern), and a reusable `ValueRangeBlock` for $k$-th smallest queries without a $`\log n`$ factor.
+Minh họa kích thước khối tối ưu $`B = \max(1, \lfloor n / \sqrt{m} \rfloor)`$, sắp xếp chẵn-lẻ, thứ tự con trỏ **mở rộng trước khi thu hẹp** nghiêm ngặt, biến tích lũy 64-bit (mô hình CF 86D), và cấu trúc `ValueRangeBlock` tái sử dụng được cho truy vấn phần tử nhỏ thứ $k$ mà không tốn nhân tử $`\log n`$.
 
 ```cpp
 #include <algorithm>
@@ -406,13 +406,13 @@ struct ValueRangeBlock {
         }
     }
 
-    // O(1) point update
+    // Cập nhật điểm O(1)
     void add(int v, int delta) {
         cnt[v] += delta;
         bcnt[bel[v]] += delta;
     }
 
-    // O(sqrt(V)) 1-indexed k-th smallest value
+    // Tìm giá trị nhỏ thứ k (đánh số từ 1) trong O(sqrt(V))
     int kth(int k) const {
         for (int b = 0; b < num_blocks; ++b) {
             if (k > bcnt[b]) {
@@ -432,7 +432,7 @@ struct MoQuery {
     int l, r, id, blk;
 };
 
-// Solves sum(cnt[v]^2 * v) over [l, r] (0-indexed, CF 86D pattern)
+// Tính sum(cnt[v]^2 * v) trên [l, r] (đánh chỉ số từ 0, mô hình CF 86D)
 std::vector<int64_t> solve_mo_power(
     const std::vector<int>& a,
     const std::vector<std::pair<int, int>>& raw_queries,
@@ -441,7 +441,7 @@ std::vector<int64_t> solve_mo_power(
     int m = static_cast<int>(raw_queries.size());
     if (m == 0) return {};
 
-    // Optimal B = max(1, floor(n / sqrt(m)))
+    // Kích thước khối tối ưu B = max(1, floor(n / sqrt(m)))
     int B = std::max(1, static_cast<int>(n / std::sqrt(static_cast<double>(m))));
     std::vector<MoQuery> qs(m);
     for (int i = 0; i < m; ++i) {
@@ -449,7 +449,7 @@ std::vector<int64_t> solve_mo_power(
         qs[i] = {l, r, i, l / B};
     }
 
-    // Odd-even parity sort (~30-50% faster r-pointer sweeps)
+    // Sắp xếp chẵn-lẻ (tăng tốc quét con trỏ r khoảng 30-50%)
     std::ranges::sort(qs, [](const MoQuery& x, const MoQuery& y) {
         if (x.blk != y.blk) return x.blk < y.blk;
         return (x.blk & 1) ? (x.r > y.r) : (x.r < y.r);
@@ -472,7 +472,7 @@ std::vector<int64_t> solve_mo_power(
 
     int curL = 0, curR = -1;
     for (const auto& q : qs) {
-        // CRITICAL: Always EXPAND before SHRINKING so curL <= curR + 1 holds
+        // QUAN TRỌNG: Luôn MỞ RỘNG trước khi THU HẸP để giữ bất biến curL <= curR + 1
         while (curL > q.l) add(--curL);
         while (curR < q.r) add(++curR);
         while (curL < q.l) del(curL++);
@@ -483,90 +483,90 @@ std::vector<int64_t> solve_mo_power(
 }
 ```
 
-### Pitfall & Invariant Checklist (Tailored to `Raiden_Shougun`'s Verdict History)
+### Danh sách kiểm tra Bẫy & Bất biến (Chuyên biệt theo lịch sử verdict của `Raiden_Shougun`)
 
-- **`WRONG_ANSWER` Guardrails (52/126 historical verdicts):**
-  1. **Same-Block Branch (`if (bl == br)`):** Always handle `bl == br` in a single loop and `return`. Never fall through into both left-partial and right-partial loops.
-  2. **Mo's Expand-Before-Shrink Order:** Always run `curL > q.l` and `curR < q.r` *before* `curL < q.l` and `curR > q.r`. Otherwise a transient `curL > curR + 1` drives `cnt[v]` negative and corrupts `cur_ans`.
-  3. **Prefix-XOR Indexing (CF 617E):** Subarray $[l, r]$ has XOR $`P_r \oplus P_{l-1}`$, so Mo's queries run on $[l-1, r]$ with `curL = 0, curR = -1` (never forget index `0`!).
-  4. **64-bit Overflow:** Always use `int64_t` for `cnt[v] * cnt[v] * v`, weighted sums `k * a[i]`, and lazy tags.
-  5. **Rollback Mo's Parity Trap:** Never apply odd-even parity sorting in Rollback Mo's—`r` *must* increase monotonically within every block of `l`.
-- **`RUNTIME_ERROR` Guardrails (4/126):**
-  1. **Clamp Block Size:** Always write `B = std::max(1, ...)` so `l / B` never divides by zero when $`m > n^2`$ or $n = 1$.
-  2. **Coordinate Compression / Value Filtering:** In problems like CF 220B where $`a_i \le 10^9`$ but only $`a_i \le n`$ can ever be valid, skip values $> n$ before indexing `cnt[v]`.
-- **`TIME_LIMIT_EXCEEDED` (4/126) & `MEMORY_LIMIT_EXCEEDED` (1/126) Guardrails:**
-  1. **Fast I/O:** Always include `std::ios::sync_with_stdio(false); std::cin.tie(nullptr);` and use `'\n'` instead of `std::endl`.
-  2. **Offline Step Grouping:** Never allocate `int64_t dp[300005][600]` (~1.4 GB MLE); group small-step queries offline by step size $b$ to stay in $O(n)$ memory.
-  3. **5-Minute Stress-Test Protocol:** Before submitting any block array or Mo's solution, run 2,000 random small tests ($`n \in [1, 25], q \in [1, 40]`$) against an $O(nq)$ brute-force oracle, explicitly biasing tests toward `l == r`, `bl == br`, `bl + 1 == br`, and boundary indices `0` and `n - 1`.
-
----
-
-## 6. Curated Topic Problemset (Personalized Practice Ladder)
-
-All **14 problems** below are verified **unsolved** against `data/cf_profile.json` (`solved_problem_ids` — zero overlap; your already-solved `455D` is explicitly excluded). Work through Tier 1 → Tier 2 → Tier 3 in order.
-
-### Tier 1: Foundational / Warm-up (Below Target Band)
-
-| Problem | Rating | Variant / Sub-Technique | 1-Line Non-Spoiler Starting Hint |
-| :--- | :---: | :--- | :--- |
-| [1198B — Welfare State](https://codeforces.com/problemset/problem/1198/B) | 1600 | Block lazy-max warm-up (compare against suffix-max) | Maintain a per-block `lazy_max` floor tag, and push it down to elements in a block only before a point assignment. |
-
-### Tier 2: Core Target Band (`1800–2000` + `2100` Upper-Target Bridge)
-
-| Problem | Rating | Variant / Sub-Technique | 1-Line Non-Spoiler Starting Hint |
-| :--- | :---: | :--- | :--- |
-| [220B — Little Elephant and Array](https://codeforces.com/problemset/problem/220/B) | 1800 | Introductory Mo's algorithm + value filtering | Ignore any $`a_i > n`$ (it can never appear $`a_i`$ times), then maintain `cnt[v] == v` under $O(1)$ Mo's pointer moves. |
-| [1921F — Sum of Progression](https://codeforces.com/problemset/problem/1921/F) | 1900 | Step-size sqrt decomposition ($`d \le B`$ vs $d > B$) | For $`d \le \sqrt{n}`$, precompute both plain and step-weighted prefix sums along each residue class mod $d$; brute-force $`d > \sqrt{n}`$. |
-| [797E — Array Queries](https://codeforces.com/problemset/problem/797/E) | 2000 | Step-threshold sqrt decomposition + backward DP | Precompute `dp[p][k]` backward for all $`k \le \sqrt{n}`$ in $`O(n\sqrt{n})`$, and simulate jumps directly when $`k > \sqrt{n}`$. |
-| [103D — Time to Raid Cowavans](https://codeforces.com/problemset/problem/103/D) | 2100 | Offline step-size sqrt with $O(n)$ memory (anti-MLE) | Sort/group queries with $`b \le \sqrt{n}`$ by $b$ and reuse a single 1D suffix-sum array so memory stays $O(n)$ instead of $`O(n\sqrt{n})`$. |
-| [1207F — Remainder Problem](https://codeforces.com/problemset/problem/1207/F) | 2100 | Dynamic modulo-threshold sqrt decomposition | Maintain `ans[m][r]` for all $`m \le \sqrt{n}`$ on every point update, and sum directly in steps of $x$ when $`x > \sqrt{n}`$. |
-
-### Tier 3: Stretch / Olympiad-Level (`2200–3000`)
-
-| Problem | Rating | Variant / Sub-Technique | 1-Line Non-Spoiler Starting Hint |
-| :--- | :---: | :--- | :--- |
-| [86D — Powerful array](https://codeforces.com/problemset/problem/86/D) | 2200 | Canonical Mo's algorithm (`int64_t` + parity sort) | Observe that $`(c+1)^2 - c^2 = 2c + 1`$, giving an $O(1)$ delta update; use `B = n / sqrt(m)` and odd-even sorting. |
-| [617E — XOR and Favorite Number](https://codeforces.com/problemset/problem/617/E) | 2200 | Mo's on prefix XOR array (`[l-1, r]` indexing) | Transform subarray XOR into pairs $(i, j)$ in $[l-1, r]$ with $`P_i \oplus P_j = k`$, and watch the `add`/`del` order when $k = 0$. |
-| [1580C — Train Maintenance](https://codeforces.com/problemset/problem/1580/C) | 2200 | Periodic-cycle sqrt decomposition ($`x+y \le B`$ vs $> B$) | Split trains by period $P = x + y$: update a modular bucket `cnt[P][day % P]` for $`P \le B`$, and mark a difference array for $P > B$. |
-| [342E — Xenia and Tree](https://codeforces.com/problemset/problem/342/E) | 2400 | Sqrt decomposition on time (batching + multi-source BFS) | Buffer up to $`\sqrt{q}`$ new red nodes, check each query against `bfs_dist[u]` and buffered LCA distances, and rebuild BFS when full. |
-| [375D — Tree and Queries](https://codeforces.com/problemset/problem/375/D) | 2400 | Subtree Euler-tour Mo's + frequency-of-frequency | Flatten subtrees into `[tin[v], tout[v]]` and maintain `ge[c]` = count of colors with frequency $`\ge c`$ in $O(1)$ per move. |
-| [940F — Machine Learning](https://codeforces.com/problemset/problem/940/F) | 2600 | 3D Mo's with point updates ($`B = n^{2/3}`$) + MEX bound | Coordinate-compress all initial and updated values, run 3D Mo's, and scan MEX linearly—it can never exceed $`\sqrt{2n}`$. |
-| [13E — Holes](https://codeforces.com/problemset/problem/13/E) | 2700 | Block jump pointers (`next_out`, `steps`, `last`) | Precompute where each index first exits its block and how many jumps it takes; point updates rebuild only one block right-to-left. |
-| [1446D2 — Frequency Problem (Hard)](https://codeforces.com/problemset/problem/1446/D2) | 3000 | Heavy/light frequency threshold ($`\text{freq} > \sqrt{n}`$ vs $`\le \sqrt{n}`$) | Prove the global mode $M$ must be one of the tied modes; handle candidates with $`\text{freq} > \sqrt{n}`$ via prefix sums and $`\le \sqrt{n}`$ via two pointers. |
+- **Hàng rào chống `WRONG_ANSWER` (52/126 verdict lịch sử):**
+  1. **Nhánh cùng khối (`if (bl == br)`):** Luôn xử lý `bl == br` trong một vòng lặp duy nhất rồi `return`. Không bao giờ để rơi xuống cả hai vòng lặp khối lẻ trái và phải.
+  2. **Thứ tự Mở rộng trước Thu hẹp của Thuật toán Mo:** Luôn chạy `curL > q.l` và `curR < q.r` *trước* `curL < q.l` và `curR > q.r`. Nếu không, trạng thái tạm thời `curL > curR + 1` sẽ đẩy `cnt[v]` xuống âm và làm hỏng `cur_ans`.
+  3. **Chỉ số XOR tiền tố (CF 617E):** Đoạn con $[l, r]$ có XOR là $`P_r \oplus P_{l-1}`$, nên truy vấn Mo chạy trên $[l-1, r]$ với `curL = 0, curR = -1` (không bao giờ quên chỉ số `0`!).
+  4. **Tràn số 64-bit:** Luôn dùng `int64_t` cho `cnt[v] * cnt[v] * v`, tổng có trọng số `k * a[i]` và các nhãn lười.
+  5. **Bẫy chẵn-lẻ trong Thuật toán Mo quay lui:** Không bao giờ áp dụng sắp xếp chẵn-lẻ trong Thuật toán Mo quay lui — `r` *bắt buộc* phải tăng đơn điệu trong mọi khối của `l`.
+- **Hàng rào chống `RUNTIME_ERROR` (4/126):**
+  1. **Chặn dưới kích thước khối:** Luôn viết `B = std::max(1, ...)` để `l / B` không bao giờ chia cho 0 khi $`m > n^2`$ hoặc $n = 1$.
+  2. **Nén tọa độ / Lọc giá trị:** Trong các bài như CF 220B nơi $`a_i \le 10^9`$ nhưng chỉ các giá trị $`a_i \le n`$ mới có thể hợp lệ, hãy bỏ qua các giá trị $> n$ trước khi truy cập `cnt[v]`.
+- **Hàng rào chống `TIME_LIMIT_EXCEEDED` (4/126) & `MEMORY_LIMIT_EXCEEDED` (1/126):**
+  1. **Nhập/xuất nhanh:** Luôn thêm `std::ios::sync_with_stdio(false); std::cin.tie(nullptr);` và dùng `'\n'` thay vì `std::endl`.
+  2. **Gom bước nhảy ngoại tuyến:** Không bao giờ cấp phát `int64_t dp[300005][600]` (~1.4 GB MLE); hãy gom các truy vấn bước nhỏ ngoại tuyến theo bước nhảy $b$ để giữ bộ nhớ ở mức $O(n)$.
+  3. **Quy trình kiểm thử sinh test ngẫu nhiên (stress test) 5 phút:** Trước khi nộp bất kỳ lời giải mảng phân khối hay Thuật toán Mo nào, hãy chạy 2.000 test nhỏ ngẫu nhiên ($`n \in [1, 25], q \in [1, 40]`$) đối chiếu với thuật toán vét cạn (brute-force) $O(nq)$, ưu tiên sinh nhiều trường hợp `l == r`, `bl == br`, `bl + 1 == br`, và các chỉ số biên `0`, `n - 1`.
 
 ---
 
-## 7. Primary Source Citations
+## 6. Bộ bài tập tuyển chọn theo chủ đề (Lộ trình luyện tập cá nhân hóa)
 
-### 7.1 OI Wiki (Primary Canonical Reference)
+Toàn bộ **14 bài toán** bên dưới đều đã được xác minh **chưa giải** so với `data/cf_profile.json` (`solved_problem_ids` — không trùng lặp; bài `455D` đã giải được loại trừ rõ ràng). Hãy luyện tuần tự từ Tầng 1 → Tầng 2 → Tầng 3.
 
-1. **Sqrt Decomposition / Block Arrays (分块思想 / 块状数组):** `https://oi-wiki.org/ds/decompose/` and `https://oi-wiki.org/ds/block-array/`
-2. **Block Linked List (块状链表):** `https://oi-wiki.org/ds/block-list/`
+### Tầng 1: Nền tảng / Khởi động (Dưới khung mục tiêu)
+
+| Bài toán | Rating | Biến thể / Kỹ thuật con | Gợi ý khởi đầu 1 dòng (không lộ lời giải) |
+| :--- | :---: | :--- | :--- |
+| [1198B — Welfare State](https://codeforces.com/problemset/problem/1198/B) | 1600 | Khởi động nhãn lười max theo khối (đối chiếu với hậu tố max) | Duy trì một nhãn lười chặn dưới `lazy_max` cho từng khối, và chỉ đẩy xuống các phần tử trong khối ngay trước khi gán điểm. |
+
+### Tầng 2: Trọng tâm mục tiêu (`1800–2000` + Cầu nối `2100`)
+
+| Bài toán | Rating | Biến thể / Kỹ thuật con | Gợi ý khởi đầu 1 dòng (không lộ lời giải) |
+| :--- | :---: | :--- | :--- |
+| [220B — Little Elephant and Array](https://codeforces.com/problemset/problem/220/B) | 1800 | Nhập môn Thuật toán Mo + lọc giá trị | Bỏ qua mọi $`a_i > n`$ (không bao giờ xuất hiện đủ $`a_i`$ lần), rồi duy trì điều kiện `cnt[v] == v` dưới các bước dịch con trỏ Mo $O(1)$. |
+| [1921F — Sum of Progression](https://codeforces.com/problemset/problem/1921/F) | 1900 | Phân loại nặng-nhẹ theo bước nhảy ($`d \le B`$ vs $d > B$) | Với $`d \le \sqrt{n}`$, tiền xử lý cả tổng tiền tố thường lẫn tổng tiền tố có trọng số theo từng lớp đồng dư mod $d$; vét cạn khi $`d > \sqrt{n}`$. |
+| [797E — Array Queries](https://codeforces.com/problemset/problem/797/E) | 2000 | Phân loại nặng-nhẹ theo ngưỡng bước nhảy + QHĐ ngược | Tiền xử lý `dp[p][k]` theo chiều ngược cho mọi $`k \le \sqrt{n}`$ trong $`O(n\sqrt{n})`$, và mô phỏng bước nhảy trực tiếp khi $`k > \sqrt{n}`$. |
+| [103D — Time to Raid Cowavans](https://codeforces.com/problemset/problem/103/D) | 2100 | Chia căn bước nhảy ngoại tuyến bộ nhớ $O(n)$ (chống MLE) | Sắp xếp/gom các truy vấn có $`b \le \sqrt{n}`$ theo $b$ và tái sử dụng một mảng tổng hậu tố 1 chiều để giữ bộ nhớ ở mức $O(n)$ thay vì $`O(n\sqrt{n})`$. |
+| [1207F — Remainder Problem](https://codeforces.com/problemset/problem/1207/F) | 2100 | Phân loại nặng-nhẹ theo mô-đun động | Duy trì `ans[m][r]` cho mọi $`m \le \sqrt{n}`$ ở mỗi cập nhật điểm, và cộng trực tiếp theo bước nhảy $x$ khi $`x > \sqrt{n}`$. |
+
+### Tầng 3: Nâng cao / Cấp độ Olympic (`2200–3000`)
+
+| Bài toán | Rating | Biến thể / Kỹ thuật con | Gợi ý khởi đầu 1 dòng (không lộ lời giải) |
+| :--- | :---: | :--- | :--- |
+| [86D — Powerful array](https://codeforces.com/problemset/problem/86/D) | 2200 | Thuật toán Mo kinh điển (`int64_t` + sắp xếp chẵn-lẻ) | Nhận xét $`(c+1)^2 - c^2 = 2c + 1`$ cho công thức cập nhật $O(1)$; dùng `B = n / sqrt(m)` và sắp xếp chẵn-lẻ. |
+| [617E — XOR and Favorite Number](https://codeforces.com/problemset/problem/617/E) | 2200 | Thuật toán Mo trên mảng XOR tiền tố (chỉ số `[l-1, r]`) | Biến đổi XOR đoạn con thành đếm cặp $(i, j)$ trong $[l-1, r]$ có $`P_i \oplus P_j = k`$, và chú ý thứ tự `add`/`del` khi $k = 0$. |
+| [1580C — Train Maintenance](https://codeforces.com/problemset/problem/1580/C) | 2200 | Chia căn theo chu kỳ ($`x+y \le B`$ vs $> B$) | Phân loại tàu theo chu kỳ $P = x + y$: cập nhật thùng mô-đun `cnt[P][day % P]` khi $`P \le B`$, và đánh dấu mảng hiệu khi $P > B$. |
+| [342E — Xenia and Tree](https://codeforces.com/problemset/problem/342/E) | 2400 | Chia khối theo thời gian (gom lô + BFS đa nguồn) | Lưu đệm tối đa $`\sqrt{q}`$ đỉnh đỏ mới, kiểm tra mỗi truy vấn với `bfs_dist[u]` cùng khoảng cách LCA tới bộ đệm, và chạy lại BFS khi đầy. |
+| [375D — Tree and Queries](https://codeforces.com/problemset/problem/375/D) | 2400 | Thuật toán Mo trên Euler-tour cây con + tần suất của tần suất | Trải phẳng cây con thành `[tin[v], tout[v]]` và duy trì `ge[c]` = số màu có tần suất $`\ge c`$ trong $O(1)$ mỗi bước dịch. |
+| [940F — Machine Learning](https://codeforces.com/problemset/problem/940/F) | 2600 | Thuật toán Mo 3D có cập nhật điểm ($`B = n^{2/3}`$) + cận MEX | Nén tọa độ toàn bộ giá trị ban đầu và cập nhật, chạy Thuật toán Mo 3D, rồi quét tuyến tính tìm MEX — giá trị MEX không bao giờ vượt quá $`\sqrt{2n}`$. |
+| [13E — Holes](https://codeforces.com/problemset/problem/13/E) | 2700 | Con trỏ nhảy thoát khối (`next_out`, `steps`, `last`) | Tiền xử lý vị trí đầu tiên mỗi chỉ số thoát khỏi khối của nó và số bước nhảy cần thiết; cập nhật điểm chỉ xây lại một khối từ phải sang trái. |
+| [1446D2 — Frequency Problem (Hard)](https://codeforces.com/problemset/problem/1446/D2) | 3000 | Phân loại nặng-nhẹ theo tần suất ($`\text{freq} > \sqrt{n}`$ vs $`\le \sqrt{n}`$) | Chứng minh yếu vị toàn cục $M$ bắt buộc nằm trong nhóm các yếu vị hòa nhau; xử lý ứng viên $`\text{freq} > \sqrt{n}`$ bằng tổng tiền tố và $`\le \sqrt{n}`$ bằng hai con trỏ. |
+
+---
+
+## 7. Trích dẫn nguồn sơ cấp
+
+### 7.1 OI Wiki (Tài liệu tham chiếu chuẩn sơ cấp)
+
+1. **Chia căn / Mảng phân khối (分块思想 / 块状数组):** `https://oi-wiki.org/ds/decompose/` và `https://oi-wiki.org/ds/block-array/`
+2. **Danh sách liên kết khối (块状链表):** `https://oi-wiki.org/ds/block-list/`
 3. **Sqrt Tree (根号树):** `https://oi-wiki.org/ds/sqrt-tree/`
-4. **Tree Block Decomposition (树分块 / 王室联邦分块):** `https://oi-wiki.org/ds/tree-decompose/`
-5. **Mo's Algorithm Overview & Ordinary Mo's (莫队算法):** `https://oi-wiki.org/misc/mo-algo/` and `https://oi-wiki.org/misc/mo-algo-intro/`
-6. **Mo's Algorithm with Point Updates (带修改莫队):** `https://oi-wiki.org/misc/mo-algo-with-update/`
-7. **Rollback Mo's Algorithm (回滚莫队):** `https://oi-wiki.org/misc/mo-algo-rollback/`
-8. **Tree Mo's Algorithm (树上莫队):** `https://oi-wiki.org/misc/mo-algo-tree/`
-9. **Secondary Offline Mo's Algorithm (莫队二次离线):** `https://oi-wiki.org/misc/mo-algo-secondary-offline/`
+4. **Phân khối trên cây (树分块 / 王室联邦分块):** `https://oi-wiki.org/ds/tree-decompose/`
+5. **Tổng quan Thuật toán Mo & Thuật toán Mo cơ bản (莫队算法):** `https://oi-wiki.org/misc/mo-algo/` và `https://oi-wiki.org/misc/mo-algo-intro/`
+6. **Thuật toán Mo có cập nhật điểm (带修改莫队):** `https://oi-wiki.org/misc/mo-algo-with-update/`
+7. **Thuật toán Mo quay lui (回滚莫队):** `https://oi-wiki.org/misc/mo-algo-rollback/`
+8. **Thuật toán Mo trên cây (树上莫队):** `https://oi-wiki.org/misc/mo-algo-tree/`
+9. **Thuật toán Mo ngoại tuyến cấp hai (莫队二次离线):** `https://oi-wiki.org/misc/mo-algo-secondary-offline/`
 
-### 7.2 Chinese National Team Papers (国家集训队论文 / NOI & IOI China)
+### 7.2 Tuyển tập bài báo Đội tuyển Quốc gia Trung Quốc (国家集训队论文 / NOI & IOI China)
 
-1. **王悦同 (Wang Yuetong), 2014:** 《根号算法——不只是分块》, *2014年NOI国家集训队论文* — Unified heavy-light threshold decomposition (step/modulus, graph degree orientation, frequency/size, time batching).
-2. **徐明宽 (Xu Mingkuan), 2017:** 《非常规大小分块算法初探》, *2017年IOI中国国家候选队论文集 (CTSC 2017)* — Generalized non-standard block sizes $`B^* = \Theta((C n^\beta / A)^{1/(\alpha+\beta)})`$ and multi-level constant optimization.
-3. **苏煜 (Su Yu), 2008/2009:** 《对块状链表的一点研究》, *2008年信息学国家集训队论文* — Formal $[B/2, 2B]$ split/merge invariants and $`O(\sqrt{n})`$ worst-case analysis of Block Linked Lists.
-4. **罗剑桥 (Luo Jianqiao), 2013:** 《浅谈分块思想在一类数据处理问题中的应用》, *2013年NOI国家集训队论文* — Online range mode candidate lemma and value-range blocking.
-5. **王子昱 (Wang Ziyu), 2013:** 《分块方法的应用》, *2013年NOI国家集训队论文* — Block decomposition applications to range mode and non-mergable sequence queries.
-6. **许昊然 (Xu Haoran / Claris), 2013:** 《浅谈数据结构题的几个非经典解法》, *2013年NOI国家集训队论文* — Comparison of periodic rebuilding (定期重构) vs. binary grouping, parallel binary search, and CDQ divide-and-conquer.
-7. **莫涛 (Mo Tao), 2010:** *2010年NOI国家集训队作业* (`小Z的袜子`, BZOJ 2038 / Luogu P1494) — Introduction of Mo's algorithm and Manhattan MST geometric equivalence.
-8. **lxl (刘承奥), 2018:** *Ynoi / 第十四分块* (Luogu P4887) — Secondary Offline Mo's Algorithm ($`O(n\sqrt{m} + nk)`$ time, $O(n+m)$ space).
+1. **王悦同 (Wang Yuetong), 2014:** 《根号算法——不只是分块》, *2014年NOI国家集训队论文* — Hệ thống hóa phân loại nặng-nhẹ theo ngưỡng (bước nhảy/mô-đun, định hướng bậc đồ thị, tần suất/kích thước, gom lô thời gian).
+2. **徐明宽 (Xu Mingkuan), 2017:** 《非常规大小分块算法初探》, *2017年IOI中国国家候选队论文集 (CTSC 2017)* — Kích thước khối phi chuẩn tổng quát $`B^* = \Theta((C n^\beta / A)^{1/(\alpha+\beta)})`$ và tối ưu hằng số đa tầng.
+3. **苏煜 (Su Yu), 2008/2009:** 《对块状链表的一点研究》, *2008年信息学国家集训队论文* — Bất biến tách/gộp $[B/2, 2B]$ chính quy và phân tích trường hợp xấu nhất $`O(\sqrt{n})`$ của Danh sách liên kết khối.
+4. **罗剑桥 (Luo Jianqiao), 2013:** 《浅谈分块思想在一类数据处理问题中的应用》, *2013年NOI国家集训队论文* — Bổ đề tập ứng viên yếu vị đoạn trực tuyến và phân khối trên miền giá trị.
+5. **王子昱 (Wang Ziyu), 2013:** 《分块方法的应用》, *2013年NOI国家集训队论文* — Ứng dụng phân khối cho yếu vị đoạn và các truy vấn dãy không thể gộp.
+6. **许昊然 (Xu Haoran / Claris), 2013:** 《浅谈数据结构题的几个非经典解法》, *2013年NOI国家集训队论文* — Đối chiếu tái cấu trúc định kỳ (定期重构) với phân nhóm nhị phân, tìm kiếm nhị phân song song và chia để trị CDQ.
+7. **莫涛 (Mo Tao), 2010:** *2010年NOI国家集训队作业* (`小Z的袜子`, BZOJ 2038 / Luogu P1494) — Giới thiệu Thuật toán Mo và sự tương đương hình học với Cây khung nhỏ nhất khoảng cách Manhattan.
+8. **lxl (刘承奥), 2018:** *Ynoi / 第十四分块* (Luogu P4887) — Thuật toán Mo ngoại tuyến cấp hai (thời gian $`O(n\sqrt{m} + nk)`$, bộ nhớ $O(n+m)$).
 
-### 7.3 Official Codeforces API & Problemset
+### 7.3 Codeforces API & Bộ bài toán chính thức
 
-- **Codeforces API Documentation:** `https://codeforces.com/apiHelp`
-- **Problemset Entries:** `1198B`, `220B`, `1921F`, `797E`, `103D`, `1207F`, `86D`, `617E`, `1580C`, `342E`, `375D`, `940F`, `13E`, `1446D2` (all verified unsolved against `data/cf_profile.json`; solved `455D` explicitly excluded).
+- **Tài liệu Codeforces API:** `https://codeforces.com/apiHelp`
+- **Các bài toán được trích dẫn:** `1198B`, `220B`, `1921F`, `797E`, `103D`, `1207F`, `86D`, `617E`, `1580C`, `342E`, `375D`, `940F`, `13E`, `1446D2` (toàn bộ đã xác minh chưa giải so với `data/cf_profile.json`; bài `455D` đã giải được loại trừ rõ ràng).
 
-### 7.4 International Cross-Checks
+### 7.4 Đối chiếu quốc tế
 
 - **CP-Algorithms — Sqrt Decomposition:** `https://cp-algorithms.com/data_structures/sqrt_decomposition.html`
 - **CP-Algorithms — Sqrt Tree:** `https://cp-algorithms.com/data_structures/sqrt_tree.html`

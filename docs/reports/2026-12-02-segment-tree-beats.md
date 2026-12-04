@@ -1,112 +1,113 @@
-# Deep Algorithm Report: Segment Tree Beats (吉司机线段树 / 势能线段树)
+# Báo cáo chuyên sâu thuật toán: Segment Tree Beats (Cây phân đoạn thế năng / 吉司机线段树)
 
-> **Target Account:** `Raiden_Shougun` (Rating **1764**, Expert | Practice Band **1800–2000** | Preferred Language **`C++23`**)  
-> **Date:** 2026-12-02  
-> **Primary Research Notes:** [`docs/research/segment-tree-beats.md`](../research/segment-tree-beats.md)  
-> **Source Authority:** OI Wiki (`oi-wiki.org/ds/seg-beats/`) · Ji Ruyi (吉如一), IOI 2016 China National Team Paper · Official Codeforces Resources
-
----
-
-## 1. Executive Context & Personalization
-
-### Why Segment Tree Beats Matters Right Now for `Raiden_Shougun`
-
-Your recent contest trajectory shows rapid upward momentum (**1240 → 1764**, +524 rating over the last 5 rounds, peaking at rank 154 in Codeforces Round 1137 Div. 2). Examining your profile snapshot (`data/cf_profile.md`) reveals a nuanced data-structure gap:
-
-1. **The Tag-Counter Illusion vs. Real Readiness:**  
-   Your weak-tag table lists **`segment trees`: 0 solved**, yet your `data structures` tag has **14 solves**, including three high-rated classics that already touch the potential/historical segment tree family:
-   - **`438D`** (*The Child and Sequence*, 2300 — potential-pruned range modulo)
-   - **`526F`** (*Pudding Monsters*, 3000 — range-add + min-count segment tree)
-   - **`997E`** (*Good Subsegments*, 3000 — historical minimum-count sum segment tree)  
-   Codeforces tags these under `data structures` rather than `segment trees`. You have already demonstrated the ceiling to solve 2300–3000 data-structure problems; what will make this repeatable in live Div. 2 D/E and Div. 1 B/C rounds is formalizing the unified **Segment Tree Beats (势能线段树)** framework—especially interval most-value (`chmin`/`chmax`) pruning, dual-channel historical extrema, and amortized potential proofs.
-
-2. **Verdict Failure Calibration (`WRONG_ANSWER` Dominance):**  
-   Across your last 126 submissions, **`WRONG_ANSWER` accounts for 52 verdicts (41.3%)**, dwarfing `RUNTIME_ERROR` (4) and `TIME_LIMIT_EXCEEDED` (4). Segment Tree Beats is notoriously unforgiving of subtle invariant bugs that compile cleanly and pass sample tests but fail on hidden test cases:
-   - Stale `mn2`/`mx2` cross-updates in 1-value and 2-value nodes when combining `chmin` and `chmax`.
-   - Updating current tags before historical tags during `pushdown`.
-   - Computing `M = max(lc.mx, rc.mx)` *after* mutating `lc`.
-   - Signed 64-bit overflow when shifting `±INF` sentinels.  
-   Section 5 directly targets this failure mode with an invariant checklist and a ready-to-run `C++23` randomized brute-force stress harness.
-
-3. **Language Calibration (`C++23`):**  
-   With 115/126 submissions in **C++23 (GCC 14-64)**, all reference templates in Section 5 use idiomatic `C++23` (`std::int64_t`, `std::numeric_limits`, zero macros, strict `-Wall -Wextra -Werror` cleanliness).
+> **Tài khoản mục tiêu:** `Raiden_Shougun` (Rating **1764**, Expert | Khoảng luyện tập **1800–2000** | Ngôn ngữ ưu tiên **`C++23`**)  
+> **Ngày lập:** 2026-12-02  
+> **Ghi chú nghiên cứu gốc:** [`docs/research/segment-tree-beats.md`](../research/segment-tree-beats.md)  
+> **Nguồn tham khảo chính:** OI Wiki (`oi-wiki.org/ds/seg-beats/`) · Ji Ruyi (吉如一), Bài báo Đội tuyển Quốc gia IOI 2016 Trung Quốc · Tài nguyên chính thức từ Codeforces
 
 ---
 
-## 2. Progressive Intuition (Hint-First Pedagogy)
+## 1. Bối cảnh tổng quan & Cá nhân hóa
 
-Consider the canonical founding problem (**HDU 5306 — *Gorgeous Sequence***):
-> Given an array $`a_1, \dots, a_n`$, support $m$ operations:
-> 1. `chmin(L, R, v)`: for every $`i \in [L, R]`$, set $`a_i \leftarrow \min(a_i, v)`$.
-> 2. `max(L, R)`: output $`\max_{i=L}^{R} a_i`$.
-> 3. `sum(L, R)`: output $`\sum_{i=L}^{R} a_i`$.
+### Vì sao Segment Tree Beats quan trọng ngay lúc này với `Raiden_Shougun`
 
-Before looking at the full data structure, build the mechanism step by step:
+Biểu đồ thi đấu gần đây của bạn cho thấy đà tăng trưởng rất nhanh (**1240 → 1764**, +524 rating trong 5 vòng gần nhất, đạt hạng cao nhất 154 tại Codeforces Round 1137 Div. 2). Khi phân tích hồ sơ (`data/cf_profile.md`), có một điểm tinh tế về khoảng trống cấu trúc dữ liệu:
+
+1. **Ảo giác bộ đếm thẻ so với năng lực thực tế:**  
+   Bảng thẻ yếu ghi nhận **`segment trees`: 0 bài đã giải**, nhưng ở thẻ `data structures` bạn đã có **14 bài giải**, bao gồm ba bài kinh điển mức rating rất cao đã chạm tới họ Cây phân đoạn thế năng / lịch sử:
+   - **`438D`** (*The Child and Sequence*, 2300 — chia lấy dư đoạn cắt tỉa theo thế năng)
+   - **`526F`** (*Pudding Monsters*, 3000 — Cây phân đoạn cộng đoạn + đếm cực tiểu)
+   - **`997E`** (*Good Subsegments*, 3000 — Cây phân đoạn tổng số lượng cực tiểu lịch sử)  
+   Codeforces gắn thẻ các bài này dưới `data structures` thay vì `segment trees`. Bạn đã chứng minh được trần năng lực để giải các bài cấu trúc dữ liệu mức 2300–3000; điều giúp bạn tái lập phong độ đó ổn định trong các kỳ thi trực tiếp Div. 2 D/E và Div. 1 B/C chính là hệ thống hóa khung lý thuyết hợp nhất **Segment Tree Beats (Cây phân đoạn thế năng / 吉司机线段树)** — đặc biệt là cơ chế cắt tỉa cực trị đoạn (`chmin`/`chmax`), cực trị lịch sử hai kênh và các chứng minh bằng phương pháp thế năng (Potential Method).
+
+2. **Hiệu chỉnh theo mẫu lỗi (`WRONG_ANSWER` chiếm ưu thế):**  
+   Trong 126 lần nộp gần nhất, **`WRONG_ANSWER` chiếm tới 52 lần (41.3%)**, áp đảo hoàn toàn `RUNTIME_ERROR` (4) và `TIME_LIMIT_EXCEEDED` (4). Segment Tree Beats nổi tiếng khắt khe với những lỗi bất biến (Invariant) tinh vi — biên dịch sạch, qua test mẫu nhưng sập trên test ẩn:
+   - Quên cập nhật chéo `mn2`/`mx2` ở nút 1 giá trị và 2 giá trị khi kết hợp `chmin` và `chmax`.
+   - Cập nhật nhãn hiện tại trước khi cập nhật nhãn lịch sử trong `pushdown`.
+   - Tính `M = max(lc.mx, rc.mx)` *sau khi* đã sửa `lc`.
+   - Tràn số nguyên 64-bit có dấu khi cộng dồn vào giá trị lính canh `±INF`.  
+   Mục 5 nhắm thẳng vào dạng lỗi này bằng danh sách kiểm tra bất biến và thói quen kiểm thử sinh test ngẫu nhiên (stress test) đối chiếu với thuật toán vét cạn (brute-force) bằng `C++23`.
+
+3. **Hiệu chỉnh ngôn ngữ (`C++23`):**  
+   Với 115/126 bài nộp dùng **C++23 (GCC 14-64)**, toàn bộ mã mẫu tham chiếu ở Mục 5 được viết chuẩn mực theo `C++23` (`std::int64_t`, `std::numeric_limits`, không dùng macro, biên dịch sạch dưới `-Wall -Wextra -Werror`).
+
+---
+
+## 2. Trực giác từng bước (Gợi ý mở dần)
+
+Xét bài toán khai sinh kinh điển (**HDU 5306 — *Gorgeous Sequence***):
+> Cho mảng $`a_1, \dots, a_n`$, hỗ trợ $m$ thao tác:
+> 1. `chmin(L, R, v)`: với mọi $`i \in [L, R]`$, gán $`a_i \leftarrow \min(a_i, v)`$.
+> 2. `max(L, R)`: in ra $`\max_{i=L}^{R} a_i`$.
+> 3. `sum(L, R)`: in ra $`\sum_{i=L}^{R} a_i`$.
+
+Trước khi nhìn vào cấu trúc dữ liệu hoàn chỉnh, hãy xây dựng cơ chế từng bước một:
 
 <details>
-<summary><strong>Hint 1 — Observation: Why does standard lazy propagation break on <code>chmin</code>?</strong></summary>
+<summary><strong>Gợi ý 1 — Quan sát: Vì sao Cập nhật lười (Lazy Propagation) tiêu chuẩn bị phá vỡ với <code>chmin</code>?</strong></summary>
 
-Standard lazy propagation requires the update function $f$ to be an **endomorphism** over the node's aggregate operator $`\oplus`$:
+Cập nhật lười (Lazy Propagation) tiêu chuẩn yêu cầu hàm cập nhật $f$ phải là một **tự đồng cấu (endomorphism)** trên phép gộp nút $`\oplus`$:
 
 ```math
 f(a \oplus b) = f(a) \oplus f(b)
 ```
 
-Range addition works because $`\sum (a_i + d) = (\sum a_i) + \text{len} \cdot d`$.  
-Range `chmin(v)` fails because $`\min(a_i, v)`$ is **nonlinear**: some elements in $[l, r]$ satisfy $`a_i > v`$ (and shrink to $v$), while others satisfy $`a_i \le v`$ (and do not change). Knowing only $`\sum a_i`$ and $v$ is insufficient to compute $`\sum \min(a_i, v)`$ in $O(1)$.
+Phép cộng đoạn hoạt động vì $`\sum (a_i + d) = (\sum a_i) + \text{len} \cdot d`$.  
+Cập nhật đoạn `chmin(v)` thất bại vì $`\min(a_i, v)`$ là phép toán **phi tuyến**: một số phần tử trong $[l, r]$ thỏa $`a_i > v`$ (và bị hạ xuống $v$), trong khi các phần tử khác thỏa $`a_i \le v`$ (không thay đổi). Chỉ biết $`\sum a_i`$ và $v$ là không đủ để tính $`\sum \min(a_i, v)`$ trong $O(1)$.
 
 </details>
 
 <details>
-<summary><strong>Hint 2 — Key Simplification: When <em>does</em> <code>chmin(v)</code> act uniformly on a node?</strong></summary>
+<summary><strong>Gợi ý 2 — Đơn giản hóa then chốt: Khi nào <code>chmin(v)</code> tác động <em>đồng nhất</em> lên một nút?</strong></summary>
 
-There are two easy cases where a node $u$ covering $[l, r]$ does **not** need to recurse:
-1. **No element is affected:** If $`v \ge \text{mx}_u`$, then $`\min(a_i, v) = a_i`$ for all $`i \in [l, r]`$. Return immediately in $O(1)$.
-2. **Only the maximum elements are affected:** Suppose we also store the **strictly second-largest value** $`\text{se}_u`$ ($`< \text{mx}_u`$) and the count of maximums $`\text{cnt}_u`$. If $`\text{se}_u < v < \text{mx}_u`$, then **every** affected element has the exact same old value $`\text{mx}_u`$, and every other element is $`\le \text{se}_u < v`$ (unaffected)! Thus:
+Có hai trường hợp đơn giản mà nút $u$ quản lý $[l, r]$ **không** cần đệ quy xuống dưới:
+
+1. **Không có phần tử nào bị tác động:** Nếu $`v \ge \text{mx}_u`$, thì $`\min(a_i, v) = a_i`$ với mọi $`i \in [l, r]`$. Trả về ngay trong $O(1)$.
+2. **Chỉ duy nhất các phần tử lớn nhất bị tác động:** Giả sử ta lưu thêm **giá trị lớn thứ nhì nghiêm ngặt** $`\text{se}_u`$ ($`< \text{mx}_u`$) và số lượng phần tử lớn nhất $`\text{cnt}_u`$. Nếu $`\text{se}_u < v < \text{mx}_u`$, thì **mọi** phần tử bị tác động đều có đúng cùng một giá trị cũ $`\text{mx}_u`$, còn mọi phần tử khác đều $`\le \text{se}_u < v`$ (không đổi)! Khi đó:
 
    ```math
    \text{sum}_u \leftarrow \text{sum}_u + \text{cnt}_u \cdot (v - \text{mx}_u), \qquad \text{mx}_u \leftarrow v
    ```
 
-   We attach a lazy tag and stop in $O(1)$.
+   Ta gắn nhãn lười (lazy tag) và dừng ngay trong $O(1)$.
 
 </details>
 
 <details>
-<summary><strong>Hint 3 — The Leap of Faith: What if <code>v &lt;= se_u</code>?</strong></summary>
+<summary><strong>Gợi ý 3 — Bước nhảy niềm tin: Điều gì xảy ra nếu <code>v &lt;= se_u</code>?</strong></summary>
 
-If $`v \le \text{se}_u`$, we simply **push down and brute-force recurse** into both children!  
-Why doesn't this degrade to $O(nm)$?  
-Every time `chmin(v)` descends into a fully covered node where $`v \le \text{se}_u`$, at least **two distinct value levels** inside that subtree (the maximum class $`\text{mx}_u`$ and at least one lower class $`\ge v`$, such as $`\text{se}_u`$) are **merged into a single value** $v$. Each descent strictly reduces the number of distinct value classes in the tree—like flattening peaks of a mountain range—bounding the total number of deep descents via amortized potential analysis.
+Nếu $`v \le \text{se}_u`$, ta chỉ việc **đẩy nhãn xuống (`pushdown`) và đệ quy vét cạn** sang cả hai nút con!  
+Vì sao cách này không bị suy biến về $O(nm)$?  
+Mỗi lần `chmin(v)` đi sâu vào một nút được phủ hoàn toàn có $`v \le \text{se}_u`$, ít nhất **hai mức giá trị phân biệt** trong cây con đó (lớp cực đại $`\text{mx}_u`$ và ít nhất một lớp nhỏ hơn $`\ge v`$, chẳng hạn $`\text{se}_u`$) sẽ bị **gộp lại thành một giá trị duy nhất** là $v$. Mỗi lần đệ quy sâu làm giảm nghiêm ngặt số lớp giá trị phân biệt trên cây — giống như san phẳng các đỉnh núi — từ đó chặn được tổng số bước đệ quy sâu thông qua phân tích khấu hao (Amortized Analysis) bằng phương pháp thế năng (Potential Method).
 
 </details>
 
 <details>
-<summary><strong>Hint 4 — Unifying with Historical Extrema (Ji Ruyi's Dual-Channel Insight)</strong></summary>
+<summary><strong>Gợi ý 4 — Hợp nhất với Cực trị lịch sử (Ý tưởng hai kênh của Ji Ruyi)</strong></summary>
 
-Look closely at what happens when the tag condition $`\text{se}_u < v < \text{mx}_u`$ fires:  
-`chmin(v)` simply adds the negative delta $`\Delta = v - \text{mx}_u`$ **exclusively to the maximum elements**, and adds $0$ to all non-maximum elements!  
-Therefore, if we split every node's elements into two channels—**maximum elements** and **non-maximum elements**—both `range_add` and `range_chmin` become **pure additive operations** on those two channels. That immediately unlocks historical maximum queries (`his_mx`) using standard prefix-maximum additive tags, with zero messy `chmin`-tag composition!
+Hãy nhìn kỹ điều xảy ra khi điều kiện gắn nhãn $`\text{se}_u < v < \text{mx}_u`$ được kích hoạt:  
+`chmin(v)` đơn thuần cộng thêm độ biến thiên âm $`\Delta = v - \text{mx}_u`$ **chỉ riêng cho các phần tử lớn nhất**, và cộng $0$ cho mọi phần tử không lớn nhất!  
+Do đó, nếu ta tách các phần tử trong mỗi nút thành hai kênh — **phần tử lớn nhất** và **phần tử không lớn nhất** — thì cả `range_add` lẫn `range_chmin` đều trở thành **các phép cộng thuần túy** trên hai kênh đó. Điều này mở khóa ngay lập tức các truy vấn cực đại lịch sử (`his_mx`) bằng kỹ thuật nhãn cộng cực đại tiền tố quen thuộc, không cần bất kỳ phép hợp nhãn `chmin` phức tạp nào!
 
 </details>
 
 ---
 
-## 3. Formal Theory & Proofs
+## 3. Lý thuyết chính quy & Chứng minh
 
-*(Grounded in OI Wiki `https://oi-wiki.org/ds/seg-beats/` and Ji Ruyi's 2016 IOI China National Team paper 《区间最值操作与历史最值问题》.)*
+*(Dựa trên OI Wiki `https://oi-wiki.org/ds/seg-beats/` và bài báo Đội tuyển Quốc gia IOI 2016 của Ji Ruyi 《区间最值操作与历史最值问题》.)*
 
-### 3.1 Canonical Node State & Three-Way Pruning
+### 3.1 Trạng thái nút chuẩn & Cắt tỉa ba nhánh
 
-For each node $u$ representing interval $[l, r]$, maintain the 4-tuple $`(\text{mx}_u, \text{se}_u, \text{cnt}_u, \text{sum}_u)`$ satisfying the **strict second-maximum invariant**:
+Với mỗi nút $u$ đại diện cho đoạn $[l, r]$, ta duy trì bộ 4 giá trị $`(\text{mx}_u, \text{se}_u, \text{cnt}_u, \text{sum}_u)`$ thỏa mãn **bất biến (Invariant) giá trị lớn thứ nhì nghiêm ngặt**:
 
 ```math
 \text{se}_u = \max\bigl(\{-\infty\} \cup \{a_i \mid i \in [l, r],\ a_i < \text{mx}_u\}\bigr) < \text{mx}_u
 ```
 
-In particular, $`\text{se}_u = -\infty`$ if and only if all elements in $[l, r]$ are equal.
+Đặc biệt, $`\text{se}_u = -\infty`$ khi và chỉ khi mọi phần tử trong $[l, r]$ đều bằng nhau.
 
-**Exact `pushup(u)` transition** from children $lc, rc$:
+**Công thức chuyển trạng thái `pushup(u)` chính xác** từ hai nút con $lc, rc$:
 
 ```math
 \text{sum}_u = \text{sum}_{lc} + \text{sum}_{rc}
@@ -116,114 +117,116 @@ In particular, $`\text{se}_u = -\infty`$ if and only if all elements in $[l, r]$
 (\text{mx}_u, \text{cnt}_u, \text{se}_u) = \begin{cases} (\text{mx}_{lc},\ \text{cnt}_{lc} + \text{cnt}_{rc},\ \max(\text{se}_{lc}, \text{se}_{rc})) & \text{if } \text{mx}_{lc} = \text{mx}_{rc}, \\ (\text{mx}_{lc},\ \text{cnt}_{lc},\ \max(\text{se}_{lc}, \text{mx}_{rc})) & \text{if } \text{mx}_{lc} > \text{mx}_{rc}, \\ (\text{mx}_{rc},\ \text{cnt}_{rc},\ \max(\text{mx}_{lc}, \text{se}_{rc})) & \text{if } \text{mx}_{lc} < \text{mx}_{rc}. \end{cases}
 ```
 
-**Three-Way Pruning for `chmin(L, R, v)` on node $u$:**
-1. **Break condition** ($`[l, r] \cap [L, R] = \emptyset`$ **or** $`v \ge \text{mx}_u`$): return immediately.
-2. **Tag condition** ($`[l, r] \subseteq [L, R]`$ **and** $`\text{se}_u < v < \text{mx}_u`$):
+**Cắt tỉa ba nhánh cho `chmin(L, R, v)` tại nút $u$:**
+
+1. **Điều kiện dừng** ($`[l, r] \cap [L, R] = \emptyset`$ **hoặc** $`v \ge \text{mx}_u`$): trả về ngay lập tức.
+2. **Điều kiện gắn nhãn** ($`[l, r] \subseteq [L, R]`$ **và** $`\text{se}_u < v < \text{mx}_u`$):
 
    ```math
    \text{sum}_u \leftarrow \text{sum}_u + \text{cnt}_u \cdot (v - \text{mx}_u), \qquad \text{mx}_u \leftarrow v
    ```
 
-   Store/update lazy bound and return.
-3. **Descent condition** (otherwise, i.e., partial overlap or $`v \le \text{se}_u`$): `pushdown(u)`, recurse on $lc$ and $rc$, then `pushup(u)`.
+   Lưu/cập nhật nhãn lười chặn trên rồi trả về ngay.
+3. **Điều kiện đệ quy xuống** (các trường hợp còn lại, tức giao một phần hoặc $`v \le \text{se}_u`$): gọi `pushdown(u)`, đệ quy xuống $lc$ và $rc$, sau đó gọi `pushup(u)`.
 
 ---
 
-### 3.2 Proof 1: Pure `chmin` / `chmax` + Sum is Amortized $`O((n + m) \log n)`$
+### 3.2 Chứng minh 1: Thuần `chmin` / `chmax` + Tổng đạt độ phức tạp khấu hao $`O((n + m) \log n)`$
 
-*(Tag-Class Potential Proof — Ji Ruyi, 2016; OI Wiki §势能分析.)*
+*(Chứng minh bằng phương pháp thế năng lớp nhãn — Ji Ruyi, 2016; OI Wiki §势能分析.)*
 
-**Definition (Effective Tag / 有效标记):**  
-Imagine every node $u$ stores its maximum value $`t_u = \text{mx}_u`$ as a virtual tag. Call node $u$'s tag **effective** if $u$ is the root or $`\text{mx}_u < \text{mx}_{\text{parent}(u)}`$. Equivalently, the set of nodes with the same maximum value forms a connected upper subtree, and each such **tag class (标记类)** has a unique highest node holding an effective tag.
+**Định nghĩa (Nhãn hiệu lực / 有效标记):**  
+Hình dung mỗi nút $u$ lưu giá trị lớn nhất của nó $`t_u = \text{mx}_u`$ như một nhãn ảo. Gọi nhãn của nút $u$ là **hiệu lực (effective)** nếu $u$ là nút gốc hoặc $`\text{mx}_u < \text{mx}_{\text{parent}(u)}`$. Nói cách khác, tập các nút có cùng giá trị lớn nhất tạo thành một cây con liên thông phía trên, và mỗi **lớp nhãn (tag class / 标记类)** như vậy có đúng một nút cao nhất mang nhãn hiệu lực.
 
-Define the potential function:
+Định nghĩa hàm thế năng:
 
 ```math
-\Phi = \bigl|\{u \in T \mid u \text{ holds an effective tag}\}\bigr|
+\Phi = \bigl|\{u \in T \mid u \text{ giữ một nhãn hiệu lực}\}\bigr|
 ```
 
-1. **Initial Potential:** Since the segment tree has $< 2n$ nodes, $`\Phi_0 \le 2n = O(n)`$ and $`\Phi \ge 0`$ always.
-2. **Potential Increase per Operation:**  
-   Classify every node visited by `chmin(L, R, v)` into:
-   - **Boundary nodes** (partially intersecting $[L, R]$): there are at most $`O(\log n)`$ such nodes per query. Modifying them or pushing down tags along them can split existing tag classes and create at most $O(1)$ new effective tags per boundary node, so $`\Delta \Phi_{\text{boundary}} \le c \log n`$.
-   - **Terminal interior nodes** (completely inside $[L, R]$ hitting break or tag condition): at most $`O(\log n)`$ children of boundary nodes plus children of descent nodes; hitting `tag_condition` sets $`\text{mx}_u \leftarrow v`$ without creating new distinct classes strictly inside $u$'s subtree.
-3. **Potential Decrease on Deep Descent (Key Lemma):**  
-   Suppose a completely covered node $`u \subseteq [L, R]`$ hits the **descent condition** ($`v \le \text{se}_u`$).  
-   Because $`\text{se}_u < \text{mx}_u`$, the subtree rooted at $u$ contains at least two distinct tag classes whose values are $`\ge v`$: the class of $`\text{mx}_u`$ and at least one strictly smaller class (including $`\text{se}_u`$).  
-   After the recursive call on $u$ completes, **every** element in $u$'s subtree that was $`\ge v`$ becomes equal to $v$, so all tag classes in $u$'s subtree with value $`\ge v`$ merge into the single class of value $v$ rooted at $u$.  
-   Hence, **every** deep descent node $u$ strictly destroys at least one effective tag inside its subtree ($`\Delta \Phi \le -1`$), paying $O(1)$ amortized work for the recursive visit and its immediate children.
-4. **Telescoping Sum:**  
-   Total work over $m$ operations is:
+1. **Thế năng ban đầu:** Vì Cây phân đoạn (Segment Tree) có $< 2n$ nút, nên $`\Phi_0 \le 2n = O(n)`$ và luôn có $`\Phi \ge 0`$.
+2. **Độ tăng thế năng sau mỗi thao tác:**  
+   Phân loại mọi nút được thăm trong lời gọi `chmin(L, R, v)` thành:
+   - **Nút biên** (giao một phần với $[L, R]$): có tối đa $`O(\log n)`$ nút như vậy trong mỗi truy vấn. Việc sửa đổi chúng hoặc đẩy nhãn dọc theo chúng có thể tách các lớp nhãn hiện có và tạo ra tối đa $O(1)$ nhãn hiệu lực mới trên mỗi nút biên, nên $`\Delta \Phi_{\text{boundary}} \le c \log n`$.
+   - **Nút nội dừng sớm** (nằm trọn trong $[L, R]$ và rơi vào điều kiện dừng hoặc gắn nhãn): có tối đa $`O(\log n)`$ nút con của nút biên cộng với con của các nút đệ quy xuống; khi rơi vào `tag_condition`, ta gán $`\text{mx}_u \leftarrow v`$ mà không sinh thêm lớp phân biệt mới nào bên trong cây con gốc $u$.
+3. **Độ giảm thế năng khi đệ quy sâu (Bổ đề then chốt):**  
+   Giả sử một nút được phủ hoàn toàn $`u \subseteq [L, R]`$ rơi vào **điều kiện đệ quy xuống** ($`v \le \text{se}_u`$).  
+   Vì $`\text{se}_u < \text{mx}_u`$, cây con gốc $u$ chứa ít nhất hai lớp nhãn phân biệt có giá trị $`\ge v`$: lớp của $`\text{mx}_u`$ và ít nhất một lớp nhỏ hơn nghiêm ngặt (chứa $`\text{se}_u`$).  
+   Sau khi lời gọi đệ quy trên $u$ kết thúc, **mọi** phần tử trong cây con của $u$ từng có giá trị $`\ge v`$ đều trở thành $v$, nên toàn bộ các lớp nhãn trong cây con $u$ có giá trị $`\ge v`$ gộp thành một lớp duy nhất giá trị $v$ có gốc tại $u$.  
+   Do đó, **mỗi** nút đệ quy sâu $u$ đều triệt tiêu nghiêm ngặt ít nhất một nhãn hiệu lực trong cây con của nó ($`\Delta \Phi \le -1`$), trả đủ chi phí khấu hao $O(1)$ cho lần thăm đệ quy đó và các nút con trực tiếp của nó.
+4. **Tổng vi phân (Telescoping Sum):**  
+   Tổng chi phí qua $m$ thao tác là:
 
    ```math
    T(n, m) = O(n) + \sum_{i=1}^m O(\log n) + \Phi_0 + \sum_{i=1}^m \Delta \Phi_{\text{boundary}} = O\bigl((n + m) \log n\bigr). \qquad \blacksquare
    ```
 
-*(By exact symmetry, combining `chmin` and `chmax` without range `add` maintains separate max-tag and min-tag potentials $`\Phi_{\max} + \Phi_{\min}`$ and remains $`O((n + m) \log n)`$.)*
+*(Bằng tính đối xứng hoàn toàn, kết hợp cả `chmin` và `chmax` khi không có cộng đoạn `add` sẽ duy trì hai hàm thế năng riêng cho nhãn cực đại và cực tiểu $`\Phi_{\max} + \Phi_{\min}`$ và vẫn giữ độ phức tạp $`O((n + m) \log n)`$.)*
 
 ---
 
-### 3.3 Proof 2: Range `add` + Range `chmin` / `chmax` is Amortized $`O((n + m) \log^2 n)`$
+### 3.3 Chứng minh 2: Cập nhật đoạn `add` + Cập nhật đoạn `chmin` / `chmax` đạt độ phức tạp khấu hao $`O((n + m) \log^2 n)`$
 
-*(Depth-Weighted Potential Proof — Ji Ruyi, 2016; OI Wiki §结合区间加减.)*
+*(Chứng minh bằng hàm thế năng có trọng số độ sâu — Ji Ruyi, 2016; OI Wiki §结合区间加减.)*
 
-**Why Proof 1 breaks under range `add`:**  
-When `range_add(L, R, d)` runs, a partially covered boundary node $u$ may get split into two distinct tag classes at depth $`\text{depth}(u)`$, and an interior node $w$ whose `add` tag changes may now differ from its parent's maximum. More critically, when a later `chmin` descends from an interior node $w$ to merge two classes deep inside $w$'s subtree, the path from $w$ down to the merged effective tag can have length up to $`\text{depth}(v) - \text{depth}(w) \le \log_2 n`$, and the unweighted potential only pays $1$ credit for that entire descent!
+**Vì sao Chứng minh 1 bị phá vỡ khi có cộng đoạn `add`:**  
+Khi `range_add(L, R, d)` chạy, một nút biên giao một phần $u$ có thể bị tách thành hai lớp nhãn phân biệt ở độ sâu $`\text{depth}(u)`$, và một nút nội $w$ có nhãn `add` thay đổi có thể trở nên khác cực đại của cha nó. Nghiêm trọng hơn, khi một thao tác `chmin` sau đó đệ quy từ nút nội $w$ xuống sâu để gộp hai lớp nằm sâu trong cây con $w$, đường đi từ $w$ xuống tới nhãn hiệu lực bị gộp có thể dài tới $`\text{depth}(v) - \text{depth}(w) \le \log_2 n`$, mà hàm thế năng không trọng số chỉ trả $1$ đơn vị tín dụng cho cả đoạn đường đi xuống đó!
 
-**Depth-Weighted Potential Function:**  
-Assign each node $u$ its depth $`d(u) \in [1, \lceil \log_2 n \rceil + 1]`$ (root at depth $1$), and define:
+**Hàm thế năng có trọng số độ sâu:**  
+Gán cho mỗi nút $u$ độ sâu $`d(u) \in [1, \lceil \log_2 n \rceil + 1]`$ (nút gốc ở độ sâu $1$), và định nghĩa:
 
 ```math
-\Phi = \sum_{u \text{ has effective tag}} d(u)
+\Phi = \sum_{u \text{ có nhãn hiệu lực}} d(u)
 ```
 
-1. **Initial Potential:** $`\Phi_0 \le 2n \cdot (\log_2 n + 1) = O(n \log n)`$ (in fact $O(n)$ tighter if measuring height, or $`O(n \log n)`$ for depth).
-2. **Effect of `range_add(L, R, d)`:**  
-   An `add` operation visits at most $`O(\log n)`$ boundary nodes and $`O(\log n)`$ maximally covered interior nodes. Only these $`O(\log n)`$ nodes can gain a new effective tag relative to their parent. Each such node has depth $`\le \log_2 n + 1`$, so:
+1. **Thế năng ban đầu:** $`\Phi_0 \le 2n \cdot (\log_2 n + 1) = O(n \log n)`$ (thậm chí $O(n)$ chặt hơn nếu đo theo chiều cao, hoặc $`O(n \log n)`$ theo độ sâu).
+2. **Tác động của `range_add(L, R, d)`:**  
+   Một thao tác `add` thăm tối đa $`O(\log n)`$ nút biên và $`O(\log n)`$ nút nội phủ tối đại. Chỉ những $`O(\log n)`$ nút này mới có thể sinh ra nhãn hiệu lực mới so với cha của chúng. Mỗi nút như vậy có độ sâu $`\le \log_2 n + 1`$, do đó:
 
    ```math
    \Delta \Phi_{\text{add}} = O(\log n) \cdot O(\log n) = O(\log^2 n).
    ```
 
-3. **Effect of `range_chmin(L, R, v)`:**  
-   - Boundary nodes again contribute at most $`O(\log^2 n)`$ to $`\Phi`$.
-   - Whenever `chmin` performs a deep descent from an interior node $u$ (where $`v \le \text{se}_u`$) down to a set of destroyed effective tags $`S_u`$ inside $u$'s subtree, every node $w$ on the root-to-$t$ path inside $u$'s subtree is paid for because destroying an effective tag at node $`t \in S_u`$ releases $d(t)$ units of potential—which is strictly $`\ge`$ the number of edges on the path from $u$ down to $t$!
-   - Formally, charge each deep-descent step at node $w$ to the deepest effective tag in $w$'s subtree that gets merged into $v$; each effective tag $t$ is charged at most once per ancestor on its root-to-$t$ path (at most $d(t)$ times) before being permanently destroyed.
-4. **Telescoping Sum:**  
+3. **Tác động của `range_chmin(L, R, v)`:**  
+   - Các nút biên tiếp tục đóng góp tối đa $`O(\log^2 n)`$ vào $`\Phi`$.
+   - Mỗi khi `chmin` thực hiện đệ quy sâu từ một nút nội $u$ (với $`v \le \text{se}_u`$) xuống tập các nhãn hiệu lực bị triệt tiêu $`S_u`$ trong cây con của $u$, mọi nút $w$ nằm trên đường từ gốc tới $t$ bên trong cây con $u$ đều được chi trả vì việc hủy nhãn hiệu lực tại $`t \in S_u`$ giải phóng $d(t)$ đơn vị thế năng — luôn lớn hơn hoặc bằng số cạnh trên đường từ $u$ xuống $t$!
+   - Về mặt hình thức, ta gán chi phí của mỗi bước đệ quy sâu tại nút $w$ cho nhãn hiệu lực sâu nhất trong cây con $w$ bị gộp vào $v$; mỗi nhãn hiệu lực $t$ bị tính phí tối đa một lần cho mỗi tổ tiên trên đường từ gốc tới $t$ (tối đa $d(t)$ lần) trước khi bị hủy vĩnh viễn.
+4. **Tổng vi phân (Telescoping Sum):**  
 
    ```math
    T(n, m) = O(n \log n) + \sum_{i=1}^m O(\log^2 n) = O\bigl((n + m) \log^2 n\bigr). \qquad \blacksquare
    ```
 
-> **Open Tightness Remark (Ji Ruyi 2016 & CF Blog #57319):** Although the proven upper bound with range `add` is $`O((n + m) \log^2 n)`$, no worst-case input is known to achieve $`\Omega(m \log^2 n)`$, and empirical runtime tracks close to $`O((n + m) \log n)`$ in practice.
+> **Nhận xét về độ chặt của cận (Ji Ruyi 2016 & CF Blog #57319):** Mặc dù cận trên chứng minh được khi có cộng đoạn `add` là $`O((n + m) \log^2 n)`$, chưa có bộ dữ liệu xấu nhất nào được biết đạt tới $`\Omega(m \log^2 n)`$, và thời gian chạy thực nghiệm bám rất sát $`O((n + m) \log n)`$.
 
 ---
 
-### 3.4 Simultaneous `chmin` + `chmax` + `add`: 1-Value & 2-Value Coupling Invariants
+### 3.4 Kết hợp đồng thời `chmin` + `chmax` + `add`: Bất biến liên kết nút 1 giá trị & 2 giá trị
 
-When a node maintains both maximum and minimum channels—`(mx1, mx2, cnt_mx)` and `(mn1, mn2, cnt_mn)`—the two channels are **not independent** when the node has $`\le 2`$ distinct values:
+Khi một nút duy trì đồng thời cả kênh cực đại và cực tiểu — `(mx1, mx2, cnt_mx)` và `(mn1, mn2, cnt_mn)` — hai kênh này **không độc lập** khi nút chỉ có $`\le 2`$ giá trị phân biệt:
 
-| Distinct Values in $[l, r]$ | Structural Invariant | Required Action on `apply_chmin(v)` ($`\text{mx}_2 < v < \text{mx}_1`$) | Required Action on `apply_chmax(v)` ($`\text{mn}_1 < v < \text{mn}_2`$) |
+| Số giá trị phân biệt trong $[l, r]$ | Bất biến cấu trúc | Thao tác bắt buộc khi `apply_chmin(v)` ($`\text{mx}_2 < v < \text{mx}_1`$) | Thao tác bắt buộc khi `apply_chmax(v)` ($`\text{mn}_1 < v < \text{mn}_2`$) |
 | :---: | :--- | :--- | :--- |
-| **1 value** | $`\text{mx}_1 = \text{mn}_1`$, $`\text{mx}_2 = -\infty`$, $`\text{mn}_2 = +\infty`$ | Set `mx1 = v` **and** `mn1 = v` | Set `mn1 = v` **and** `mx1 = v` |
-| **2 values** | $`\text{mx}_2 = \text{mn}_1 < \text{mx}_1 = \text{mn}_2`$ | Set `mx1 = v` **and** `mn2 = v` | Set `mn1 = v` **and** `mx2 = v` |
-| $`\ge 3`$ **values** | $`\text{mn}_1 < \text{mn}_2 \le \text{mx}_2 < \text{mx}_1`$ | Set `mx1 = v` only | Set `mn1 = v` only |
+| **1 giá trị** | $`\text{mx}_1 = \text{mn}_1`$, $`\text{mx}_2 = -\infty`$, $`\text{mn}_2 = +\infty`$ | Gán `mx1 = v` **và** `mn1 = v` | Gán `mn1 = v` **và** `mx1 = v` |
+| **2 giá trị** | $`\text{mx}_2 = \text{mn}_1 < \text{mx}_1 = \text{mn}_2`$ | Gán `mx1 = v` **và** `mn2 = v` | Gán `mn1 = v` **và** `mx2 = v` |
+| $`\ge 3`$ **giá trị** | $`\text{mn}_1 < \text{mn}_2 \le \text{mx}_2 < \text{mx}_1`$ | Chỉ gán `mx1 = v` | Chỉ gán `mn1 = v` |
 
-**Why skipping the 2-value cross-update causes `WRONG_ANSWER`:**  
-Suppose a node holds $`\{3, 10\}`$: `mx1 = 10, mx2 = 3, mn1 = 3, mn2 = 10`.  
-Apply `chmin(7)`: the array becomes $`\{3, 7\}`$. If you update `mx1 = 7` but forget `mn2 = 7`, then `mn2` stays `10`. A subsequent `chmax(8)` sees `mn1 (3) < 8 < mn2 (10)`, falsely triggers the tag condition, and turns $`\{3, 7\}`$ into $`\{8, 7\}`$—corrupting `sum`, `mx1`, and `mn1` permanently!
+**Vì sao bỏ qua bước cập nhật chéo ở nút 2 giá trị sẽ gây `WRONG_ANSWER`:**  
+Giả sử một nút đang chứa $`\{3, 10\}`$: `mx1 = 10, mx2 = 3, mn1 = 3, mn2 = 10`.  
+Áp dụng `chmin(7)`: mảng trở thành $`\{3, 7\}`$. Nếu bạn cập nhật `mx1 = 7` nhưng quên `mn2 = 7`, thì `mn2` vẫn giữ nguyên `10`. Một thao tác `chmax(8)` ngay sau đó thấy `mn1 (3) < 8 < mn2 (10)`, kích hoạt nhầm điều kiện gắn nhãn, và biến $`\{3, 7\}`$ thành $`\{8, 7\}`$ — làm hỏng vĩnh viễn `sum`, `mx1` và `mn1`!
 
 ---
 
-### 3.5 Historical Extrema & Tag Lifespan (历史最值与标记的生存周期)
+### 3.5 Cực trị lịch sử & Vòng đời của nhãn (历史最值与标记的生存周期)
 
-#### A. Pure Range `add` + Historical Maximum (`his_mx`)
+#### A. Thuần cộng đoạn `add` + Cực đại lịch sử (`his_mx`)
 
-Consider the sequence of additive tags $`\delta_1, \delta_2, \dots, \delta_k`$ accumulated on a node $u$ since its last `pushdown` (its **tag lifespan / 标记的生存周期**). Maintain:
-- `add` $`= \sum_{i=1}^k \delta_i`$ (current net delta)
-- `his_add` $`= \max_{0 \le j \le k} \sum_{i=1}^j \delta_i \ge 0`$ (maximum prefix sum of deltas during this lifespan)
+Xét dãy các nhãn cộng $`\delta_1, \delta_2, \dots, \delta_k`$ tích lũy trên nút $u$ kể từ lần `pushdown` gần nhất (**vòng đời của nhãn / 标记的生存周期**). Duy trì:
 
-When pushing parent tag $`(\text{add}_p, \text{his\_add}_p)`$ onto child $c$:
+- `add` $`= \sum_{i=1}^k \delta_i`$ (độ biến thiên tổng hiện tại)
+- `his_add` $`= \max_{0 \le j \le k} \sum_{i=1}^j \delta_i \ge 0`$ (tổng tiền tố lớn nhất của các độ biến thiên trong vòng đời này)
+
+Khi đẩy nhãn của cha $`(\text{add}_p, \text{his\_add}_p)`$ xuống con $c$:
 
 ```math
 \text{his\_mx}_c \leftarrow \max\bigl(\text{his\_mx}_c,\ \text{mx}_c + \text{his\_add}_p\bigr), \qquad \text{his\_add}_c \leftarrow \max\bigl(\text{his\_add}_c,\ \text{add}_c + \text{his\_add}_p\bigr)
@@ -233,27 +236,30 @@ When pushing parent tag $`(\text{add}_p, \text{his\_add}_p)`$ onto child $c$:
 \text{mx}_c \leftarrow \text{mx}_c + \text{add}_p, \qquad \text{add}_c \leftarrow \text{add}_c + \text{add}_p
 ```
 
-**Proof of Correctness:** Any historical peak achieved by child $c$ either occurred before parent $p$'s tag arrived (captured by old $`\text{his\_mx}_c`$ / $`\text{his\_add}_c`$), or occurred at some prefix $j$ of parent $p$'s tag lifespan starting from $c$'s current state ($`\text{mx}_c + \sum_{i=1}^j \delta_i`$), whose maximum over $j$ is exactly $`\text{mx}_c + \text{his\_add}_p`$.
+**Chứng minh tính đúng đắn:** Mọi đỉnh lịch sử mà nút con $c$ đạt được hoặc đã xảy ra trước khi nhãn của cha $p$ được đẩy xuống (đã lưu trong $`\text{his\_mx}_c`$ / $`\text{his\_add}_c`$ cũ), hoặc xảy ra tại một tiền tố $j$ nào đó trong vòng đời nhãn của cha $p$ xuất phát từ trạng thái hiện tại của $c$ ($`\text{mx}_c + \sum_{i=1}^j \delta_i`$), mà giá trị lớn nhất theo $j$ chính xác là $`\text{mx}_c + \text{his\_add}_p`$.
 
-#### B. Dual-Channel `add` + `chmin` + `his_mx` + `sum` (Luogu P6242)
+#### B. Hai kênh `add` + `chmin` + `his_mx` + `sum` (Luogu P6242)
 
-Partition every node's elements into **maximum elements** ($`a_i = \text{mx}_u`$) and **non-maximum elements** ($`a_i < \text{mx}_u`$), with 4 additive tags:
-- `(add1, his_add1)`: current and historical-max additive tags for **maximum** elements.
-- `(add2, his_add2)`: current and historical-max additive tags for **non-maximum** elements.
+Phân hoạch các phần tử của mỗi nút thành **phần tử lớn nhất** ($`a_i = \text{mx}_u`$) và **phần tử không lớn nhất** ($`a_i < \text{mx}_u`$), với 4 nhãn cộng:
 
-Operations reduce cleanly:
-- `range_add(d)` applies `(d, max(0, d), d, max(0, d))` to both channels.
-- `range_chmin(v)` (when $`\text{se}_u < v < \text{mx}_u`$) applies `(v - mx_u, 0, 0, 0)` (only the max channel changes, and $`v - \text{mx}_u < 0`$ so `his_add1` delta is $0$).
+- `(add1, his_add1)`: nhãn cộng hiện tại và cực đại lịch sử cho nhóm phần tử **lớn nhất**.
+- `(add2, his_add2)`: nhãn cộng hiện tại và cực đại lịch sử cho nhóm phần tử **không lớn nhất**.
 
-**Critical `pushdown(u)` Routing Rule:**  
-Before modifying either child, compute $`M = \max(\text{mx}_{lc}, \text{mx}_{rc})`$:
-- If $`\text{mx}_{lc} = M`$: child $lc$ contains elements that were parent $u$'s maximum, so $lc$ receives `(u.add1, u.his_add1, u.add2, u.his_add2)`.
-- If $`\text{mx}_{lc} < M`$: **none** of $lc$'s elements were parent $u$'s maximum (every element in $lc$ belonged to $u$'s non-max channel!), so $lc$ receives `(u.add2, u.his_add2, u.add2, u.his_add2)` on **both** of its own channels!
-- Symmetrically for $rc$.
+Các thao tác được quy gọn rất sạch sẽ:
 
-#### C. Algebraic Unification via the $`(\max, +)`$ Semiring (UOJ #164, Luogu P4314)
+- `range_add(d)` áp dụng `(d, max(0, d), d, max(0, d))` cho cả hai kênh.
+- `range_chmin(v)` (khi $`\text{se}_u < v < \text{mx}_u`$) áp dụng `(v - mx_u, 0, 0, 0)` (chỉ kênh cực đại đổi, và vì $`v - \text{mx}_u < 0`$ nên độ tăng `his_add1` bằng $0$).
 
-When supporting `range_add(d)`, `range_assign(v)`, `range_chmax(v)`, and `his_mx`, every operation is an affine transformation in the $`(\max, +)`$ semiring:
+**Quy tắc định tuyến `pushdown(u)` tối quan trọng:**  
+Trước khi thay đổi bất kỳ nút con nào, hãy tính $`M = \max(\text{mx}_{lc}, \text{mx}_{rc})`$:
+
+- Nếu $`\text{mx}_{lc} = M`$: nút con $lc$ chứa các phần tử từng là cực đại của cha $u$, nên $lc$ nhận `(u.add1, u.his_add1, u.add2, u.his_add2)`.
+- Nếu $`\text{mx}_{lc} < M`$: **không có** phần tử nào của $lc$ là cực đại của cha $u$ (mọi phần tử trong $lc$ đều thuộc kênh không cực đại của $u$!), nên $lc$ nhận `(u.add2, u.his_add2, u.add2, u.his_add2)` cho **cả hai** kênh của riêng nó!
+- Tương tự đối xứng cho $rc$.
+
+#### C. Hợp nhất đại số qua nửa vành $`(\max, +)`$ (UOJ #164, Luogu P4314)
+
+Khi cần hỗ trợ `range_add(d)`, `range_assign(v)`, `range_chmax(v)` và `his_mx`, mọi thao tác đều là một phép biến đổi afin trong nửa vành $`(\max, +)`$:
 
 ```math
 f_{a, b}(x) = \max(x + a,\ b)
@@ -262,9 +268,9 @@ f_{a, b}(x) = \max(x + a,\ b)
 - `add(d)` $`\equiv (d, -\infty)`$
 - `assign(v)` $`\equiv (-\infty, v)`$
 - `chmax(v)` $`\equiv (0, v)`$
-- Identity $`\equiv (0, -\infty)`$
+- Phần tử đơn vị $`\equiv (0, -\infty)`$
 
-**Closed Composition & Historical Max:**
+**Phép hợp đóng & Cực đại lịch sử:**
 
 ```math
 (a_2, b_2) \circ (a_1, b_1) = \bigl(a_1 + a_2,\ \max(b_1 + a_2,\ b_2)\bigr)
@@ -274,52 +280,54 @@ f_{a, b}(x) = \max(x + a,\ b)
 \max\bigl((a_1, b_1),\ (a_2, b_2)\bigr) = \bigl(\max(a_1, a_2),\ \max(b_1, b_2)\bigr)
 ```
 
-Because composition distributes over pointwise $`\max`$, maintaining `(cur_a, cur_b)` and `(his_a, his_b)` handles arbitrary mixes of `add`, `assign`, `chmax`, and `his_mx` in $`O(\log n)`$ per operation without a single special case!
+Vì phép hợp có tính phân phối đối với phép lấy $`\max`$ theo từng điểm, việc lưu `(cur_a, cur_b)` và `(his_a, his_b)` xử lý mọi tổ hợp tùy ý của `add`, `assign`, `chmax` và `his_mx` trong $`O(\log n)`$ mỗi thao tác mà không cần một trường hợp đặc biệt nào!
 
 ---
 
-## 4. Variants, Extensions & Constant-Factor Optimizations
+## 4. Biến thể, Mở rộng & Tối ưu hằng số
 
-### 4.1 Generalized Potential Segment Trees (广义势能线段树)
+### 4.1 Họ Cây phân đoạn thế năng tổng quát (广义势能线段树)
 
-OI Wiki and Chinese OI literature unify several nonlinear range-update trees under the same **势能线段树** paradigm—prune when the node is invariant or when the nonlinear operation degenerates to a uniform additive tag:
+OI Wiki và tài liệu OI Trung Quốc thống nhất nhiều loại Cây phân đoạn (Segment Tree) cập nhật đoạn phi tuyến dưới cùng một mô hình **势能线段树** — cắt tỉa khi nút bất biến hoặc khi thao tác phi tuyến suy biến thành một nhãn cộng đồng nhất:
 
-| Variant | Canonical Benchmark | Break / Tag Condition | Potential Function $`\Phi`$ | Amortized Time |
+| Biến thể | Bài kiểm chuẩn kinh điển | Điều kiện dừng / gắn nhãn | Hàm thế năng $`\Phi`$ | Thời gian khấu hao |
 | :--- | :--- | :--- | :--- | :--- |
-| **Range Modulo** (`a[i] %= x`) + Point Update | CF `438D` *(already solved by you!)* | Break if `mx < x` | $`\sum_i \lfloor \log_2 a_i \rfloor`$ (each effective mod halves $`a_i`$) | $`O((n + q) \log n \log V)`$ |
-| **Range Fixed-Point** ($`\lfloor\sqrt{a_i}\rfloor`$, $`d(a_i)`$, digit sum) | CF `920F`, CF `1791F`, SP `GSS4` | Break if `mx <= fixed_pt` (`1`, `2`, `9`) | $`\sum_i \text{steps}(a_i)`$ ($`O(\log\log V)`$ or $O(1)$ per element) | $`O((n \log\log V + q) \log n)`$ |
-| **Range Sqrt / Floor-Div + Range Add** | UOJ `#228`, LOJ `#6029` | Tag as range `add(f(mx) - mx)` if `mx - f(mx) == mn - f(mn)` | $`\sum_u \log(\text{mx}_u - \text{mn}_u + 1)`$ | $`O((n + q) \log n \log V)`$ |
-| **Range Bitwise AND / OR + Range Add / Sum** | OI Wiki §位运算 | For `&= x`: tag as `add` if `((or_v ^ and_v) & ~x) == 0` | $`\sum_u \text{popcount}(\text{or\_v}_u \oplus \text{and\_v}_u)`$ | $`O((n + q) \log n \log V)`$ |
-| **Monochromatic Interval Color Update** | CF `444C`, CF `1638E` | Tag if `color != -1` (uniform color in node) | Number of maximal monochromatic runs ($`\le n`$) | $`O((n + q) \log n)`$ |
+| **Chia lấy dư đoạn** (`a[i] %= x`) + Cập nhật điểm | Codeforces `438D` *(bạn đã giải!)* | Dừng nếu `mx < x` | $`\sum_i \lfloor \log_2 a_i \rfloor`$ (mỗi lần chia dư có hiệu lực giảm ít nhất một nửa $`a_i`$) | $`O((n + q) \log n \log V)`$ |
+| **Điểm bất động trên đoạn** ($`\lfloor\sqrt{a_i}\rfloor`$, $`d(a_i)`$, tổng chữ số) | Codeforces `920F`, Codeforces `1791F`, SP `GSS4` | Dừng nếu `mx <= fixed_pt` (`1`, `2`, `9`) | $`\sum_i \text{steps}(a_i)`$ ($`O(\log\log V)`$ hoặc $O(1)$ mỗi phần tử) | $`O((n \log\log V + q) \log n)`$ |
+| **Căn bậc hai / Chia lấy sàn đoạn + Cộng đoạn** | UOJ `#228`, LOJ `#6029` | Gắn nhãn cộng đoạn `add(f(mx) - mx)` nếu `mx - f(mx) == mn - f(mn)` | $`\sum_u \log(\text{mx}_u - \text{mn}_u + 1)`$ | $`O((n + q) \log n \log V)`$ |
+| **Bitwise AND / OR đoạn + Cộng đoạn / Tổng** | OI Wiki §位运算 | Với `&= x`: gắn nhãn `add` nếu `((or_v ^ and_v) & ~x) == 0` | $`\sum_u \text{popcount}(\text{or\_v}_u \oplus \text{and\_v}_u)`$ | $`O((n + q) \log n \log V)`$ |
+| **Cập nhật màu đoạn đơn sắc** | Codeforces `444C`, Codeforces `1638E` | Gắn nhãn nếu `color != -1` (toàn nút đồng nhất một màu) | Số đoạn đơn sắc cực đại ($`\le n`$) | $`O((n + q) \log n)`$ |
 
-**Why `mx - floor(mx / d) == mn - floor(mn / d)` works (LOJ #6029 / UOJ #228):**  
-Since $`g(x) = x - \lfloor x / d \rfloor`$ (and $`x - \lfloor\sqrt{x}\rfloor`$) is monotonically non-decreasing in $x$, equality at the endpoints $`\text{mn}_u`$ and $`\text{mx}_u`$ forces $`g(a_i)`$ to be **constant** for every $`a_i \in [\text{mn}_u, \text{mx}_u]`$. Thus the nonlinear operation collapses into a uniform range subtraction!
+**Vì sao điều kiện `mx - floor(mx / d) == mn - floor(mn / d)` đúng (LOJ #6029 / UOJ #228):**  
+Do hàm $`g(x) = x - \lfloor x / d \rfloor`$ (cũng như $`x - \lfloor\sqrt{x}\rfloor`$) đơn điệu không giảm theo $x$, việc nó bằng nhau tại hai đầu mút $`\text{mn}_u`$ và $`\text{mx}_u`$ ép $`g(a_i)`$ phải là **hằng số** với mọi $`a_i \in [\text{mn}_u, \text{mx}_u]`$. Vì thế thao tác phi tuyến suy biến hoàn toàn thành một phép trừ đoạn đồng nhất!
 
-### 4.2 Historical Version Sum (区间历史版本和)
+### 4.2 Tổng phiên bản lịch sử đoạn (区间历史版本和)
 
-If each update increments a global clock $t$ and queries ask for $`\sum_{k=1}^t \sum_{i=L}^R a_i^{(k)}`$ (as in **CF `1824D`** and related to **`997E`** which you already solved):
-- Represent each node's state as vector $`(\text{sum}, \text{his\_sum}, \text{len})^T`$.
-- Adding $d$ to the interval and advancing time by $1$ tick is a $`3 \times 3`$ upper-triangular matrix multiplication (or equivalently 4 scalar tags: `add`, `his_add`, `tick`, `his_sum_tag`), avoiding full $`3 \times 3`$ loops for a $`4\times`$ constant-factor speedup.
-- Combined with `chmin`, apply the exact same dual-channel (`mx` vs `non-mx`) decomposition.
+Nếu mỗi thao tác cập nhật tăng một đồng hồ toàn cục $t$ và các truy vấn yêu cầu tính $`\sum_{k=1}^t \sum_{i=L}^R a_i^{(k)}`$ (như trong **Codeforces `1824D`** và liên hệ mật thiết với **`997E`** mà bạn đã giải):
 
-### 4.3 Constant-Factor Optimizations (Contest Engineering)
+- Biểu diễn trạng thái mỗi nút dưới dạng vectơ $`(\text{sum}, \text{his\_sum}, \text{len})^T`$.
+- Phép cộng $d$ lên đoạn và tăng thời gian thêm $1$ nhịp là một phép nhân ma trận tam giác trên kích thước $`3 \times 3`$ (hoặc tương đương 4 nhãn vô hướng: `add`, `his_add`, `tick`, `his_sum_tag`), tránh vòng lặp nhân ma trận $`3 \times 3`$ đầy đủ để tăng tốc hằng số gấp $`4\times`$.
+- Khi kết hợp với `chmin`, áp dụng y nguyên phép tách hai kênh (`mx` và `non-mx`).
 
-Segment Tree Beats has a larger constant factor than a standard lazy segment tree because of larger `Node` structs and occasional deep descents:
-1. **Flat 1-indexed array (`std::vector<Node> tr(4 * n)`):** Eliminates pointer chasing and keeps `lc = u << 1`, `rc = u << 1 | 1` in adjacent cache lines.
-2. **Guard `pushdown` with zero-tag checks:** For dual-channel historical Beats, skip `pushdown` entirely when `add1 == 0 && his_add1 == 0 && add2 == 0 && his_add2 == 0`.
-3. **Implicit `chmin`/`chmax` tags in Template A:** Notice in Template A (`SegTreeBeatsFull`), we don't even store separate `chmin_tag` / `chmax_tag` fields! Because `tr[u].mx1` and `tr[u].mn1` are already clamped, `pushdown` simply applies `apply_chmin(child, tr[u].mx1)` and `apply_chmax(child, tr[u].mn1)` after pushing `add`. This shrinks `Node` by 16 bytes and removes tag-composition branches!
-4. **Sentinel Discipline:** Use `INF = std::numeric_limits<std::int64_t>::max() / 4` ($`\approx 2.3 \times 10^{18}`$) rather than `LLONG_MAX`, and **always** guard `if (mx2 != -INF) mx2 += d;`.
-5. **Fast I/O:** Always use `std::ios::sync_with_stdio(false); std::cin.tie(nullptr);` (essential for $`n, q \le 5 \times 10^5`$ benchmarks like Luogu P6242 and CF `1824D`).
+### 4.3 Tối ưu hằng số (Kỹ nghệ thi đấu)
+
+Segment Tree Beats có hằng số lớn hơn Cây phân đoạn cập nhật lười thông thường do cấu trúc `Node` lớn hơn và thỉnh thoảng có các lần đệ quy sâu:
+
+1. **Mảng phẳng đánh số từ 1 (`std::vector<Node> tr(4 * n)`):** Loại bỏ con trỏ rời rạc và giữ `lc = u << 1`, `rc = u << 1 | 1` nằm sát nhau trên cache line.
+2. **Kiểm tra nhãn bằng 0 trước khi `pushdown`:** Với Beats lịch sử hai kênh, bỏ qua `pushdown` hoàn toàn khi `add1 == 0 && his_add1 == 0 && add2 == 0 && his_add2 == 0`.
+3. **Nhãn `chmin`/`chmax` ngầm định trong Mẫu A:** Chú ý trong Mẫu A (`SegTreeBeatsFull`), ta thậm chí không cần lưu riêng các trường `chmin_tag` / `chmax_tag`! Vì `tr[u].mx1` và `tr[u].mn1` đã được chặn sẵn, `pushdown` chỉ cần gọi `apply_chmin(child, tr[u].mx1)` và `apply_chmax(child, tr[u].mn1)` sau khi đẩy `add`. Cách này giảm kích thước `Node` đi 16 byte và loại bỏ các nhánh rẽ hợp nhãn!
+4. **Kỷ luật giá trị lính canh (Sentinel):** Dùng `INF = std::numeric_limits<std::int64_t>::max() / 4` ($`\approx 2.3 \times 10^{18}`$) thay cho `LLONG_MAX`, và **luôn** kiểm tra `if (mx2 != -INF) mx2 += d;`.
+5. **Nhập xuất nhanh (Fast I/O):** Luôn bật `std::ios::sync_with_stdio(false); std::cin.tie(nullptr);` (thiết yếu với các bài $`n, q \le 5 \times 10^5`$ như Luogu P6242 và Codeforces `1824D`).
 
 ---
 
-## 5. Idiomatic Reference Implementation (`C++23`) & Pitfall Guardrails
+## 5. Cài đặt chuẩn mực (`C++23`) & Danh sách phòng tránh lỗi
 
-Both templates below were compiled with `clang++ -std=c++23 -O2 -Wall -Wextra -Werror` and verified against 50,000 randomized brute-force operations (including edge-case sizes $`n = 1 \dots 20`$).
+Cả hai mã mẫu dưới đây đã được biên dịch bằng `clang++ -std=c++23 -O2 -Wall -Wextra -Werror` và kiểm chứng qua 50.000 thao tác kiểm thử sinh test ngẫu nhiên (stress test) đối chiếu với thuật toán vét cạn (brute-force) (bao gồm các kích thước biên $`n = 1 \dots 20`$).
 
-### 5.1 Template A: Full `chmin` + `chmax` + `add` + `sum` / `max` / `min`
+### 5.1 Mẫu A: Đầy đủ `chmin` + `chmax` + `add` + `sum` / `max` / `min`
 
-*(Solves Yosupo Library Checker `range_chmin_chmax_add_range_sum` and BZOJ 4695.)*
+*(Giải trực tiếp Yosupo Library Checker `range_chmin_chmax_add_range_sum` và BZOJ 4695.)*
 
 ```cpp
 #include <algorithm>
@@ -406,28 +414,28 @@ struct SegTreeBeatsFull {
         cur.add += d;
     }
 
-    // Precondition: tr[u].mx2 < v < tr[u].mx1 (or v >= tr[u].mx1)
+    // Tien dieu kien: tr[u].mx2 < v < tr[u].mx1 (hoac v >= tr[u].mx1)
     void apply_chmin(int u, std::int64_t v) {
         Node& cur = tr[u];
         if (v >= cur.mx1) return;
         cur.sum += (v - cur.mx1) * cur.cnt_mx;
         if (cur.mn1 == cur.mx1) {
-            cur.mn1 = v;               // 1-value node
+            cur.mn1 = v;               // Nut 1 gia tri
         } else if (cur.mn2 == cur.mx1) {
-            cur.mn2 = v;               // 2-value node: keep mn2 synchronized
+            cur.mn2 = v;               // Nut 2 gia tri: giu mn2 dong bo
         }
         cur.mx1 = v;
     }
 
-    // Precondition: tr[u].mn1 < v < tr[u].mn2 (or v <= tr[u].mn1)
+    // Tien dieu kien: tr[u].mn1 < v < tr[u].mn2 (hoac v <= tr[u].mn1)
     void apply_chmax(int u, std::int64_t v) {
         Node& cur = tr[u];
         if (v <= cur.mn1) return;
         cur.sum += (v - cur.mn1) * cur.cnt_mn;
         if (cur.mx1 == cur.mn1) {
-            cur.mx1 = v;               // 1-value node
+            cur.mx1 = v;               // Nut 1 gia tri
         } else if (cur.mx2 == cur.mn1) {
-            cur.mx2 = v;               // 2-value node: keep mx2 synchronized
+            cur.mx2 = v;               // Nut 2 gia tri: giu mx2 dong bo
         }
         cur.mn1 = v;
     }
@@ -460,8 +468,8 @@ struct SegTreeBeatsFull {
     }
 
     void range_chmin(int u, int l, int r, int ql, int qr, std::int64_t v) {
-        if (qr < l || r < ql || tr[u].mx1 <= v) return;  // break condition
-        if (ql <= l && r <= qr && tr[u].mx2 < v) {       // tag condition
+        if (qr < l || r < ql || tr[u].mx1 <= v) return;  // Dieu kien dung
+        if (ql <= l && r <= qr && tr[u].mx2 < v) {       // Dieu kien gan nhan
             apply_chmin(u, v);
             return;
         }
@@ -473,8 +481,8 @@ struct SegTreeBeatsFull {
     }
 
     void range_chmax(int u, int l, int r, int ql, int qr, std::int64_t v) {
-        if (qr < l || r < ql || tr[u].mn1 >= v) return;  // break condition
-        if (ql <= l && r <= qr && tr[u].mn2 > v) {       // tag condition
+        if (qr < l || r < ql || tr[u].mn1 >= v) return;  // Dieu kien dung
+        if (ql <= l && r <= qr && tr[u].mn2 > v) {       // Dieu kien gan nhan
             apply_chmax(u, v);
             return;
         }
@@ -501,9 +509,9 @@ struct SegTreeBeatsFull {
 };
 ```
 
-### 5.2 Template B: Dual-Channel Historical Maximum Beats (Luogu P6242)
+### 5.2 Mẫu B: Segment Tree Beats cực đại lịch sử hai kênh (Luogu P6242)
 
-*(Supports `range_add`, `range_chmin`, `query_sum`, `query_max`, and `query_his_max`.)*
+*(Hỗ trợ `range_add`, `range_chmin`, `query_sum`, `query_max` và `query_his_max`.)*
 
 ```cpp
 #include <algorithm>
@@ -517,8 +525,8 @@ struct SegTreeBeatsHistory {
     struct Node {
         std::int64_t sum = 0;
         std::int64_t mx = -INF, se = -INF, his_mx = -INF;
-        std::int64_t add1 = 0, his_add1 = 0;  // max-element channel
-        std::int64_t add2 = 0, his_add2 = 0;  // non-max-element channel
+        std::int64_t add1 = 0, his_add1 = 0;  // Kenh phan tu lon nhat
+        std::int64_t add2 = 0, his_add2 = 0;  // Kenh phan tu khong lon nhat
         int cnt = 0;
     };
 
@@ -571,7 +579,7 @@ struct SegTreeBeatsHistory {
                std::int64_t d2, std::int64_t hd2) {
         Node& cur = tr[u];
         cur.sum += d1 * cur.cnt + d2 * (len - cur.cnt);
-        // CRITICAL: update historical fields using OLD mx/add BEFORE mutating them
+        // QUAN TRONG: cap nhat cac truong lich su bang mx/add CU TRUOC khi thay doi chung
         cur.his_mx = std::max(cur.his_mx, cur.mx + hd1);
         cur.his_add1 = std::max(cur.his_add1, cur.add1 + hd1);
         cur.his_add2 = std::max(cur.his_add2, cur.add2 + hd2);
@@ -589,7 +597,7 @@ struct SegTreeBeatsHistory {
         }
         int mid = (l + r) >> 1;
         int lc = u << 1, rc = u << 1 | 1;
-        // CRITICAL: compute M BEFORE mutating lc or rc!
+        // QUAN TRONG: tinh M TRUOC khi sua lc hoac rc!
         std::int64_t M = std::max(tr[lc].mx, tr[rc].mx);
 
         if (tr[lc].mx == M) {
@@ -622,8 +630,8 @@ struct SegTreeBeatsHistory {
     }
 
     void range_chmin(int u, int l, int r, int ql, int qr, std::int64_t v) {
-        if (qr < l || r < ql || tr[u].mx <= v) return;  // break condition
-        if (ql <= l && r <= qr && tr[u].se < v) {        // tag condition
+        if (qr < l || r < ql || tr[u].mx <= v) return;  // Dieu kien dung
+        if (ql <= l && r <= qr && tr[u].se < v) {        // Dieu kien gan nhan
             apply(u, r - l + 1, v - tr[u].mx, 0, 0, 0);
             return;
         }
@@ -649,77 +657,77 @@ struct SegTreeBeatsHistory {
 };
 ```
 
-### 5.3 Pitfall Guardrails (`WRONG_ANSWER` Defense Checklist for `Raiden_Shougun`)
+### 5.3 Danh sách phòng tránh lỗi (Chống `WRONG_ANSWER` cho `Raiden_Shougun`)
 
-Given your **52 `WRONG_ANSWER`** verdicts, run through this 6-point checklist before submitting any Beats solution:
+Với **52 lần `WRONG_ANSWER`** trong lịch sử nộp bài, hãy rà soát nhanh 6 điểm sau trước khi nộp bất kỳ lời giải Segment Tree Beats nào:
 
-1. **2-Value Node Coupling (`mn2` / `mx2`):** In `chmin + chmax`, verify both `if (mn1 == mx1)` (1-value) and `else if (mn2 == mx1)` (2-value) branches exist in `apply_chmin` and symmetrically in `apply_chmax`.
-2. **Historical Tag Update Order:** In `apply()`, `his_mx`, `his_add1`, and `his_add2` MUST be computed using the **pre-update** `mx`, `add1`, and `add2`. Mutating `mx += d1` first silently drops historical peaks.
-3. **`M = max(lc.mx, rc.mx)` Snapshot:** In dual-channel `pushdown`, compute `M` **before** calling `apply(lc, ...)`, because `apply(lc, ...)` mutates `tr[lc].mx` and would corrupt the `tr[rc].mx == M` check.
-4. **Sentinel Overflow Guard:** Never do `mx2 += d` unconditionally when `mx2 == -INF`; if `d < 0` and `INF` is near `LLONG_MAX`, it triggers signed integer overflow UB.
-5. **Strict Inequality in Tag Condition:** Tag condition MUST be `se < v` (strict!), never `se <= v`. If `v == se`, `cnt` does not cover the `se` elements, and `mx` would collide with `se`, violating the strict second-max invariant.
-6. **30-Second Stress-Test Habit:** Whenever you customize a Beats node (e.g., adding a secondary count or historical sum), test on small arrays ($`n \in [1, 15]`$) with small value ranges ($[-10, 10]$)—small value ranges maximize 1-value/2-value collisions and surface `WA` bugs within 200 random operations.
-
----
-
-## 6. Curated Topic Problemset (Personalized Practice Ladder)
-
-All **11 Codeforces problems** below have been verified against `solved_problem_ids` in `data/cf_profile.json` for `Raiden_Shougun` (**0 overlap**).
-
-> **Excluded Already-Solved Classics:** You have already solved **`438D`** (range modulo, 2300), **`997E`** (historical min-count sum, 3000), and **`526F`** (range-add + min-count, 3000), so they are intentionally excluded from this ladder.
-
-### Tier 1 — Foundational / Warm-up (< 1800)
-
-| Problem ID & URL | Rating | Specific Variant / Sub-technique Tested | 1-Line Non-Spoiler Starting Hint |
-| :--- | :---: | :--- | :--- |
-| **[1791F](https://codeforces.com/problemset/problem/1791/F)** — *Range Update Point Query* | 1500 | Introductory potential pruning (digit-sum fixed point $`\le 9`$) | Notice how many times a number $`\le 10^9`$ can have its digits summed before it stops changing, then prune entire subtrees with `mx <= 9`. |
-
-### Tier 2 — Core Target Band (1800–2000)
-
-| Problem ID & URL | Rating | Specific Variant / Sub-technique Tested | 1-Line Non-Spoiler Starting Hint |
-| :--- | :---: | :--- | :--- |
-| **[914D](https://codeforces.com/problemset/problem/914/D)** — *Bash and a Tough Math Puzzle* | 1900 | Beats-style early-exit bounded recursion on GCD segment tree | Prune any node whose `gcd` is divisible by $x$, and abort the entire traversal immediately once you discover more than one bad leaf. |
-| **[920F](https://codeforces.com/problemset/problem/920/F)** — *SUM and REPLACE* | 2000 | Potential-pruned range divisor-count $`d(a_i)`$ update + range sum | Precompute $d(v)$ up to $`10^6`$ via sieve and observe that every element reaches a fixed point $`\le 2`$ in at most 6 steps; prune when `mx <= 2`. |
-
-### Tier 3 — Stretch / Olympiad-Level (> 2000)
-
-| Problem ID & URL | Rating | Specific Variant / Sub-technique Tested | 1-Line Non-Spoiler Starting Hint |
-| :--- | :---: | :--- | :--- |
-| **[444C](https://codeforces.com/problemset/problem/444/C)** — *DZY Loves Colors* | 2400 | Monochromatic-interval potential segment tree (`color` + `add`) | Recurse only into non-uniform-color nodes; once a node has a single color, updating its colorfulness reduces to a standard range `add`. |
-| **[1638E](https://codeforces.com/problemset/problem/1638/E)** — *Colorful Operations* | 2400 | Monochromatic potential pruning + lazy color-offset accounting | Maintain a global `color_add[c]` offset and compensate elements by `color_add[old_c] - color_add[new_c]` only when a uniform-color node changes color. |
-| **[1439C](https://codeforces.com/problemset/problem/1439/C)** — *Greedy Shopping* | 2600 | Monotone-array prefix `chmax` + greedy segment tree walk | Because the array stays non-increasing, prefix `chmax` becomes a range assignment on a binary-searched subinterval; answer queries by walking the tree to skip unaffordable segments. |
-| **[793F](https://codeforces.com/problemset/problem/793/F)** — *Julia the snail* | 3000 | Offline right-endpoint sweep + conditional `chmax` Beats | Sweep right endpoints $r$ from $1$ to $n$: each rope $(l, r)$ updates all starting positions $`i \le l`$ whose current reachable height $`\ge l`$ to $r$, which is a conditional `chmax` on a Beats tree. |
-| **[679E](https://codeforces.com/problemset/problem/679/E)** — *Bear and Bad Powers of 42* | 3100 | Potential segment tree tracking distance to next power of 42 (`min_dist`) | Store each node's minimum distance to the next power of $42$; recurse only when `min_dist < 0` or a node is uniform, and repeat the add while `min_dist == 0`. |
-| **[1572F](https://codeforces.com/problemset/problem/1572/F)** — *Stations* | 3100 | Segment Tree Beats `chmin` coupled with a secondary range-add/sum tree | Use Beats to maintain each station's broadcast reach $`c_i`$ under prefix `chmin`; whenever `apply_chmin` shifts `cnt` maximums from `mx` to `v`, subtract `cnt` from range $`(v, \text{mx}]`$ in a second Fenwick/segment tree. |
-| **[1824D](https://codeforces.com/problemset/problem/1824/D)** — *LuoTianyi and the Function* | 3100 | Offline sweep + historical version sum segment tree | Sweep the right endpoint $r$, update last-occurrence intervals via monotone stack (range assign/add), and answer $`[l_1, l_2] \times [r_1, r_2]`$ queries using historical version sums. |
-| **[1290E](https://codeforces.com/problemset/problem/1290/E)** — *Cartesian Tree* | 3300 | Classic Olympiad Segment Tree Beats (`chmin` + `add` on Cartesian bounds) | Insert values $`1 \dots n`$ incrementally into a Fenwick-indexed active set; each insertion shifts right-bounds by $+1$ and applies a prefix `chmin` (and symmetric suffix `chmax` for left-bounds). |
-
-> **Recommended Non-CF Template Verifiers (Zero-Friction Stress Benchmarks):**
-> - **Yosupo Library Checker:** [`range_chmin_chmax_add_range_sum`](https://judge.yosupo.jp/problem/range_chmin_chmax_add_range_sum) — directly verifies Template A.
-> - **Luogu P6242:** *【模板】线段树 3（区间最值操作、区间历史最值）* — directly verifies Template B.
-> - **HDU 5306** (*Gorgeous Sequence*) & **UOJ #164** (*V*) — classic paper templates.
+1. **Liên kết nút 2 giá trị (`mn2` / `mx2`):** Trong `chmin + chmax`, kiểm tra chắc chắn cả hai nhánh `if (mn1 == mx1)` (1 giá trị) và `else if (mn2 == mx1)` (2 giá trị) đều có mặt trong `apply_chmin` và đối xứng trong `apply_chmax`.
+2. **Thứ tự cập nhật nhãn lịch sử:** Trong `apply()`, các trường `his_mx`, `his_add1` và `his_add2` BẮT BUỘC phải được tính bằng giá trị **trước khi cập nhật** của `mx`, `add1` và `add2`. Nếu cộng `mx += d1` trước sẽ âm thầm làm mất đỉnh lịch sử.
+3. **Chụp lại giá trị `M = max(lc.mx, rc.mx)`:** Trong `pushdown` hai kênh, phải tính `M` **trước** khi gọi `apply(lc, ...)`, vì `apply(lc, ...)` làm thay đổi `tr[lc].mx` và sẽ làm sai phép so sánh `tr[rc].mx == M`.
+4. **Chống tràn số cho lính canh (Sentinel):** Tuyệt đối không viết `mx2 += d` vô điều kiện khi `mx2 == -INF`; nếu `d < 0` và `INF` sát `LLONG_MAX`, phép cộng sẽ gây hành vi không xác định (UB) do tràn số nguyên có dấu.
+5. **Bất đẳng thức nghiêm ngặt ở điều kiện gắn nhãn:** Điều kiện gắn nhãn PHẢI là `se < v` (nghiêm ngặt!), tuyệt đối không dùng `se <= v`. Nếu `v == se`, `cnt` không bao gồm các phần tử bằng `se`, khiến `mx` va chạm với `se` và phá vỡ bất biến giá trị lớn thứ nhì nghiêm ngặt.
+6. **Thói quen kiểm thử sinh test ngẫu nhiên (stress test) 30 giây:** Mỗi khi tùy biến nút Beats (ví dụ thêm bộ đếm phụ hoặc tổng lịch sử), hãy đối chiếu với thuật toán vét cạn (brute-force) trên mảng nhỏ ($`n \in [1, 15]`$) với miền giá trị hẹp ($[-10, 10]$) — miền giá trị hẹp làm tối đa hóa va chạm nút 1 giá trị / 2 giá trị và phơi bày lỗi `WRONG_ANSWER` chỉ trong vòng 200 thao tác ngẫu nhiên.
 
 ---
 
-## 7. Primary Source Citations
+## 6. Bộ bài tập tuyển chọn theo chủ đề (Lộ trình luyện tập cá nhân hóa)
 
-*(Ordered strictly by `SPEC.md` §2.3 source priority.)*
+Toàn bộ **11 bài Codeforces** dưới đây đã được đối chiếu với `solved_problem_ids` trong `data/cf_profile.json` của `Raiden_Shougun` (**0 bài trùng lặp**).
 
-1. **OI Wiki (Canonical Definitions, Proofs & Generalized Potential Trees)**
+> **Các bài kinh điển đã giải được loại trừ:** Bạn đã giải **`438D`** (chia lấy dư đoạn, 2300), **`997E`** (tổng số lượng cực tiểu lịch sử, 3000) và **`526F`** (cộng đoạn + đếm cực tiểu, 3000), nên các bài này được chủ động loại ra khỏi lộ trình.
+
+### Tầng 1 — Nền tảng / Khởi động (< 1800)
+
+| Mã bài & URL | Rating | Biến thể / Kỹ thuật nhánh được kiểm tra | Gợi ý mở đầu 1 dòng (không lộ lời giải) |
+| :--- | :---: | :--- | :--- |
+| **[1791F](https://codeforces.com/problemset/problem/1791/F)** — *Range Update Point Query* | 1500 | Cắt tỉa thế năng nhập môn (điểm bất động tổng chữ số $`\le 9`$) | Nhận xét xem một số $`\le 10^9`$ có thể lấy tổng chữ số tối đa bao nhiêu lần trước khi ngừng đổi, rồi cắt tỉa toàn bộ cây con có `mx <= 9`. |
+
+### Tầng 2 — Trọng tâm mục tiêu (1800–2000)
+
+| Mã bài & URL | Rating | Biến thể / Kỹ thuật nhánh được kiểm tra | Gợi ý mở đầu 1 dòng (không lộ lời giải) |
+| :--- | :---: | :--- | :--- |
+| **[914D](https://codeforces.com/problemset/problem/914/D)** — *Bash and a Tough Math Puzzle* | 1900 | Đệ quy có cận dừng sớm kiểu Beats trên Cây phân đoạn GCD | Cắt tỉa mọi nút có `gcd` chia hết cho $x$, và dừng ngay toàn bộ quá trình duyệt khi phát hiện nhiều hơn một nút lá vi phạm. |
+| **[920F](https://codeforces.com/problemset/problem/920/F)** — *SUM and REPLACE* | 2000 | Cập nhật đoạn hàm đếm ước $`d(a_i)`$ cắt tỉa theo thế năng + truy vấn đoạn tổng | Sàng tính trước $d(v)$ tới $`10^6`$ và nhận xét mọi phần tử đều chạm điểm bất động $`\le 2`$ sau tối đa 6 bước; cắt tỉa khi `mx <= 2`. |
+
+### Tầng 3 — Nâng cao / Cấp độ Olympic (> 2000)
+
+| Mã bài & URL | Rating | Biến thể / Kỹ thuật nhánh được kiểm tra | Gợi ý mở đầu 1 dòng (không lộ lời giải) |
+| :--- | :---: | :--- | :--- |
+| **[444C](https://codeforces.com/problemset/problem/444/C)** — *DZY Loves Colors* | 2400 | Cây phân đoạn thế năng đoạn đơn sắc (`color` + `add`) | Chỉ đệ quy vào các nút chưa đồng màu; một khi nút chỉ còn một màu duy nhất, cập nhật độ rực rỡ quy về phép cộng đoạn `add` tiêu chuẩn. |
+| **[1638E](https://codeforces.com/problemset/problem/1638/E)** — *Colorful Operations* | 2400 | Cắt tỉa thế năng đoạn đơn sắc + hạch toán độ lệch màu bằng nhãn lười | Duy trì mảng độ lệch toàn cục `color_add[c]` và bù phần tử thêm `color_add[old_c] - color_add[new_c]` chỉ khi một nút đồng màu đổi màu. |
+| **[1439C](https://codeforces.com/problemset/problem/1439/C)** — *Greedy Shopping* | 2600 | Cập nhật tiền tố `chmax` trên mảng đơn điệu + duyệt tham lam trên Cây phân đoạn | Vì mảng luôn không tăng, tiền tố `chmax` trở thành phép gán đoạn trên một khoảng tìm bằng tìm kiếm nhị phân; trả lời truy vấn bằng cách đi trên cây để bỏ qua các đoạn không đủ tiền mua. |
+| **[793F](https://codeforces.com/problemset/problem/793/F)** — *Julia the snail* | 3000 | Quét ngoại tuyến theo đầu mút phải + `chmax` có điều kiện bằng Beats | Quét đầu mút phải $r$ từ $1$ đến $n$: mỗi sợi dây $(l, r)$ cập nhật mọi vị trí xuất phát $`i \le l`$ có độ cao đạt tới hiện tại $`\ge l`$ lên $r$ — đây chính là thao tác `chmax` có điều kiện trên cây Beats. |
+| **[679E](https://codeforces.com/problemset/problem/679/E)** — *Bear and Bad Powers of 42* | 3100 | Cây phân đoạn thế năng theo dõi khoảng cách tới lũy thừa 42 kế tiếp (`min_dist`) | Lưu khoảng cách nhỏ nhất trong mỗi nút tới lũy thừa tiếp theo của $42$; chỉ đệ quy khi `min_dist < 0` hoặc nút đồng nhất, và lặp lại phép cộng chừng nào `min_dist == 0`. |
+| **[1572F](https://codeforces.com/problemset/problem/1572/F)** — *Stations* | 3100 | Segment Tree Beats `chmin` ghép với cây cộng/tổng đoạn phụ | Dùng Beats duy trì tầm phát sóng $`c_i`$ của từng trạm dưới phép tiền tố `chmin`; mỗi khi `apply_chmin` hạ `cnt` cực đại từ `mx` xuống `v`, trừ `cnt` trên đoạn $`(v, \text{mx}]`$ ở một cây Fenwick / Cây phân đoạn thứ hai. |
+| **[1824D](https://codeforces.com/problemset/problem/1824/D)** — *LuoTianyi and the Function* | 3100 | Quét ngoại tuyến + Cây phân đoạn tổng phiên bản lịch sử | Quét đầu mút phải $r$, cập nhật các đoạn vị trí xuất hiện cuối bằng ngăn xếp đơn điệu (gán/cộng đoạn), và trả lời truy vấn $`[l_1, l_2] \times [r_1, r_2]`$ bằng tổng phiên bản lịch sử. |
+| **[1290E](https://codeforces.com/problemset/problem/1290/E)** — *Cartesian Tree* | 3300 | Segment Tree Beats kinh điển cấp độ Olympic (`chmin` + `add` trên biên cây Descartes) | Chèn dần các giá trị $`1 \dots n`$ vào tập hoạt động đánh chỉ số bằng Fenwick; mỗi lần chèn dịch các biên phải thêm $+1$ và áp dụng tiền tố `chmin` (cùng hậu tố `chmax` đối xứng cho các biên trái). |
+
+> **Bài kiểm chuẩn mã mẫu ngoài Codeforces (Khuyến nghị kiểm thử nhanh):**
+> - **Yosupo Library Checker:** [`range_chmin_chmax_add_range_sum`](https://judge.yosupo.jp/problem/range_chmin_chmax_add_range_sum) — kiểm chứng trực tiếp Mẫu A.
+> - **Luogu P6242:** *【模板】线段树 3（区间最值操作、区间历史最值）* — kiểm chứng trực tiếp Mẫu B.
+> - **HDU 5306** (*Gorgeous Sequence*) & **UOJ #164** (*V*) — các bài mẫu kinh điển trong bài báo gốc.
+
+---
+
+## 7. Trích dẫn nguồn gốc
+
+*(Sắp xếp đúng theo thứ tự ưu tiên nguồn tài liệu trong `SPEC.md` §2.3.)*
+
+1. **OI Wiki (Định nghĩa chuẩn, Chứng minh & Cây phân đoạn thế năng tổng quát)**
    - *Interval Most-Value Operations & Historical Extrema (区间最值操作 & 区间历史最值)*: `https://oi-wiki.org/ds/seg-beats/`
    - *Segment Tree Foundations & Lazy Propagation Axioms (线段树)*: `https://oi-wiki.org/ds/seg/`
 
-2. **Chinese National Team Papers (国家集训队论文)**
-   - **Ji Ruyi (吉如一 / `jiry_2`, 杭州学军中学), 2016** — 《区间最值操作与历史最值问题》 (*Interval Most-Value Operations and Historical Most-Value Problems*), *IOI 2016 中国国家候选队论文集 (2016 China IOI National Team Papers)*. Primary source for 3-way pruning, $`O((n+m)\log n)`$ tag-class potential proof, $`O((n+m)\log^2 n)`$ depth-weighted potential proof, tag lifespan (标记的生存周期), dual-channel max/non-max additive tags, and $`(\max, +)`$ historical extrema.
-   - **Zhang Kunwei (张昆玮 / zkw), 2010** — 《统计的力量——线段树全接触》 (*The Power of Statistics: Complete Contact with Segment Trees*), NOI Winter Camp / Tsinghua Lecture Monograph. Foundational precursor on lazy tag algebra and constant-factor segment tree engineering.
-   - **Canonical Chinese OI Benchmarks:** HDU 5306 (*Gorgeous Sequence*), UOJ #164 (清华集训 2015 *V*), UOJ #169 (UR #11 *元旦老人与数列*), BZOJ 4695 / Luogu P10639 (*最佳女选手*), Luogu P4314 / BZOJ 3064 (*CPU 监控*), Luogu P6242 (*【模板】线段树 3*), UOJ #228 (*基础数据结构练习题*), LOJ #6029 (雅礼集训 2017 Day1 *市场*).
+2. **Các bài báo Đội tuyển Quốc gia Trung Quốc (国家集训队论文)**
+   - **Ji Ruyi (吉如一 / `jiry_2`, 杭州学军中学), 2016** — 《区间最值操作与历史最值问题》 (*Interval Most-Value Operations and Historical Most-Value Problems*), *IOI 2016 中国国家候选队论文集 (2016 China IOI National Team Papers)*. Nguồn gốc chính cho cắt tỉa 3 nhánh, chứng minh thế năng lớp nhãn $`O((n+m)\log n)`$, chứng minh thế năng trọng số độ sâu $`O((n+m)\log^2 n)`$, vòng đời của nhãn (标记的生存周期), hai kênh nhãn cộng cực đại/không cực đại, và cực trị lịch sử trên $`(\max, +)`$.
+   - **Zhang Kunwei (张昆玮 / zkw), 2010** — 《统计的力量——线段树全接触》 (*The Power of Statistics: Complete Contact with Segment Trees*), NOI Winter Camp / Tsinghua Lecture Monograph. Tài liệu nền tảng về đại số nhãn lười và kỹ nghệ tối ưu hằng số cho Cây phân đoạn (Segment Tree).
+   - **Các bài toán chuẩn OI Trung Quốc:** HDU 5306 (*Gorgeous Sequence*), UOJ #164 (清华集训 2015 *V*), UOJ #169 (UR #11 *元旦老人与数列*), BZOJ 4695 / Luogu P10639 (*最佳女选手*), Luogu P4314 / BZOJ 3064 (*CPU 监控*), Luogu P6242 (*【模板】线段树 3*), UOJ #228 (*基础数据结构练习题*), LOJ #6029 (雅礼集训 2017 Day1 *市场*).
 
-3. **Official Codeforces Resources & Verified Problem URLs**
+3. **Tài nguyên chính thức từ Codeforces & URL bài tập đã kiểm chứng**
    - **Ji Ruyi (`jiry_2`), 2018** — *"A simple introduction to 'Segment tree beats'"*: `https://codeforces.com/blog/entry/57319`
    - **Codeforces API Reference**: `https://codeforces.com/apiHelp`
-   - **Verified Practice Problems:** `1791F`, `914D`, `920F`, `444C`, `1638E`, `1439C`, `793F`, `679E`, `1572F`, `1824D`, `1290E` (direct `https://codeforces.com/problemset/problem/<contest>/<index>` links in Section 6).
+   - **Các bài luyện tập đã kiểm chứng:** `1791F`, `914D`, `920F`, `444C`, `1638E`, `1439C`, `793F`, `679E`, `1572F`, `1824D`, `1290E` (đường dẫn trực tiếp `https://codeforces.com/problemset/problem/<contest>/<index>` ở Mục 6).
 
-4. **International Cross-Checks (Supplemental Verification)**
+4. **Đối chiếu quốc tế (Kiểm chứng bổ sung)**
    - **USACO Guide — Segment Tree Beats** (Benjamin Qi & Dustin Miao): `https://usaco.guide/adv/seg_beats`
-   - **CP-Algorithms — Segment Tree** (confirms lazy propagation foundations; notes absence of a standalone Beats article): `https://cp-algorithms.com/data_structures/segment_tree.html`
+   - **CP-Algorithms — Segment Tree** (xác nhận nền tảng cập nhật lười; ghi nhận chưa có bài viết độc lập về Beats): `https://cp-algorithms.com/data_structures/segment_tree.html`
    - **Yosupo Library Checker — Range Chmin Chmax Add Range Sum**: `https://judge.yosupo.jp/problem/range_chmin_chmax_add_range_sum`

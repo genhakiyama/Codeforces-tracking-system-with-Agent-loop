@@ -1,134 +1,139 @@
-# Deep Algorithm Report: Segment Trees (线段树)
+# Báo cáo Thuật toán Chuyên sâu: Cây phân đoạn (Segment Tree / 线段树)
 
-- **Generated (UTC):** 2026-12-02
-- **Target Account:** `Raiden_Shougun` (Rating **1764**, Expert; Target Practice Band **1800–2000**; Preferred Language **C++23 (GCC 14-64, msys2)**)
-- **Research Notes:** [segment-trees.md](../research/segment-trees.md)
-- **Profile Snapshot:** `data/cf_profile.md`
-
----
-
-## 1. Executive Context & Personalization
-
-### 1.1 Why Segment Trees Are Priority #1 for `Raiden_Shougun`
-
-Your profile snapshot (`data/cf_profile.md`) shows rapid upward momentum—five consecutive positive contests from 1240 to **1764 (Expert)**, capped by rank 154 in Codeforces Round 1137 (Div. 2). Crossing into **Candidate Master (1900+)** requires turning 1800–2000 Div. 2 D/E data-structure problems into reliable, one-shot ACs.
-
-In `Weak / Under-Practiced Core Tags`, **`segment trees` ranks #1 (`solved=0`)** because Codeforces groups segment-tree problems under the broader `data structures` tag (where you have 14 solves). Notably, your solved history already includes three high-difficulty segment-tree problems: `438D` (2300, potential-pruned range modulo), `526F` (3000, range-add + min-count), and `997E` (3000, historical min-count sum). This reveals an important asymmetry:
-- **Strength:** Strong mathematical and algorithmic maturity (29 `greedy`, 25 `math`, 18 `constructive algorithms`, plus 2300–3000 peak solves).
-- **Bottleneck:** **Implementation reliability under contest pressure.** Across your last 126 submissions, **`WRONG_ANSWER` accounts for 52 verdicts (41.3%)**, nearly 1:1 with `OK` (61), alongside `RUNTIME_ERROR` (4), `TIME_LIMIT_EXCEEDED` (4), and `MEMORY_LIMIT_EXCEEDED` (1).
-
-### 1.2 Coaching Objectives for This Report
-
-1. **Unify the theory** via OI Wiki's algebraic monoid/endomorphism framework and Chinese National Team papers (Zhang Kunwei 2010, Ji Ruyi 2016, Ren Xuandi 2018) so every segment-tree variant derives from first principles rather than ad-hoc hacks.
-2. **Eliminate `WRONG_ANSWER` / `RE` / `TLE` / `MLE` leaks** with clean, reusable **C++23** templates (`GCC 14-64`) and an explicit invariant checklist tailored to your verdict profile.
-3. **Provide a zero-overlap 12-problem ladder** spanning Foundational (1600–1700), Core Target Band (1800–2000), and Stretch (2100–2600), strictly excluding all 61 IDs in `solved_problem_ids` (including `438D`, `526F`, and `997E`).
+- **Ngày tạo (UTC):** 2026-12-02
+- **Tài khoản mục tiêu:** `Raiden_Shougun` (Rating **1764**, Expert; Khoảng luyện tập mục tiêu **1800–2000**; Ngôn ngữ ưu tiên **C++23 (GCC 14-64, msys2)**)
+- **Ghi chú nghiên cứu:** [segment-trees.md](../research/segment-trees.md)
+- **Bản chụp hồ sơ:** `data/cf_profile.md`
 
 ---
 
-## 2. Progressive Intuition (Hint-First Modeling)
+## 1. Bối cảnh Tổng quan & Cá nhân hóa
 
-Before reaching for a segment tree template, decompose any range-query problem through a four-stage **hint-first** lens:
+### 1.1 Vì sao Cây phân đoạn (Segment Tree) là Ưu tiên Số 1 đối với `Raiden_Shougun`
 
-1. **Observation 1 (Why static structures fail):** Prefix sums answer static range queries in $O(1)$, and Sparse Tables answer static idempotent queries ($`\min, \max, \gcd`$) in $O(1)$, but a single point update invalidates $O(n)$ precomputed entries. Conversely, direct array updates take $O(1)$ but range queries take $O(n)$.
-2. **Observation 2 (Dyadic hierarchy):** Partition $[1, n]$ recursively at midpoints $`m = \lfloor (l+r)/2 \rfloor`$ until unit intervals $[i, i]$. Any point belongs to only $`O(\log n)`$ ancestor intervals (so point updates touch $`O(\log n)`$ nodes), and any query range $[L, R]$ decomposes into $`O(\log n)`$ disjoint canonical intervals (so range queries combine $`O(\log n)`$ precomputed summaries).
-3. **Observation 3 (The Two Algebraic Questions):**
-   - **Merge Question (Monoid):** *If I know the summary of $[l, m]$ and $[m+1, r]$, what minimal extra state lets me compute the summary of $[l, r]$ in $O(1)$?*
-   - **Deferred-Update Question (Endomorphism / Lazy Tag):** *If I apply an operation to every element in $[l, r]$, can I update the node's summary in $O(1)$ and compose two pending operations into a single tag?*
+Bản chụp hồ sơ của bạn (`data/cf_profile.md`) cho thấy đà thăng tiến rất nhanh — năm kỳ thi liên tiếp tăng rating từ 1240 lên **1764 (Expert)**, nổi bật với hạng 154 tại Codeforces Round 1137 (Div. 2). Để bứt phá lên ngưỡng **Candidate Master (1900+)**, yếu tố then chốt là biến các bài cấu trúc dữ liệu mức 1800–2000 ở vị trí Div. 2 D/E thành những lần `AC` dứt điểm ngay từ lượt nộp đầu tiên.
 
-### Hint-First Walkthrough: Affine Range Updates + Range Sum (Luogu P3373)
+Trong mục `Weak / Under-Practiced Core Tags`, **`segment trees` đứng hạng #1 (`solved=0`)** do Codeforces thường gom các bài cây phân đoạn vào nhãn rộng hơn là `data structures` (nơi bạn đã giải 14 bài). Đáng chú ý là lịch sử bài đã giải của bạn đã có tới ba bài cây phân đoạn độ khó rất cao: `438D` (2300, lấy dư trên đoạn cắt tỉa theo thế năng), `526F` (3000, cộng đoạn + đếm giá trị nhỏ nhất) và `997E` (3000, tổng số lượng phần tử nhỏ nhất lịch sử). Điều này bộc lộ một sự mất cân đối quan trọng:
 
-Suppose an array $`a[1 \dots n]`$ must support range multiply ($`a_i \leftarrow a_i \cdot c`$), range add ($`a_i \leftarrow a_i + d`$), and range sum $`\sum_{i=L}^R a_i \pmod p`$.
+- **Điểm mạnh:** Nền tảng toán học và tư duy thuật toán vững vàng (29 bài `greedy`, 25 bài `math`, 18 bài `constructive algorithms`, cùng các bài đỉnh cao mức 2300–3000).
+- **Điểm nghẽn:** **Độ ổn định khi cài đặt dưới áp lực phòng thi.** Trong 126 lượt nộp gần nhất, **`WRONG_ANSWER` chiếm tới 52 lượt (41.3%)**, gần như ngang bằng tỷ lệ 1:1 với `OK` (61), bên cạnh `RUNTIME_ERROR` (4), `TIME_LIMIT_EXCEEDED` (4) và `MEMORY_LIMIT_EXCEEDED` (1).
 
-- **Hint 1 (Naive bottleneck):** A single tag cannot represent both operations if they interleave: multiplying after adding scales the pending addition, while adding after multiplying does not scale the multiplier.
-- **Hint 2 (Unify both operations into one family):** Both $`x \mapsto cx`$ and $`x \mapsto x + d`$ are special cases of the affine map $`f_{a,b}(x) = ax + b`$: multiply is $(c, 0)$, add is $(1, d)$, and identity is $(1, 0)$.
-- **Hint 3 (Check closure under composition):** Applying a newer parent tag $`(a_p, b_p)`$ on top of an older child tag $`(a_c, b_c)`$ yields:
+### 1.2 Mục tiêu Huấn luyện của Báo cáo này
+
+1. **Thống nhất nền tảng lý thuyết** thông qua khung đại số vị nhóm/tự đồng cấu của OI Wiki và các bài báo Đội tuyển Quốc gia Trung Quốc (Zhang Kunwei 2010, Ji Ruyi 2016, Ren Xuandi 2018) để mọi biến thể cây phân đoạn đều được suy dẫn từ nguyên lý gốc thay vì các mẹo chắp vá.
+2. **Triệt tiêu lỗi `WRONG_ANSWER` / `RUNTIME_ERROR` / `TIME_LIMIT_EXCEEDED` / `MEMORY_LIMIT_EXCEEDED`** bằng bộ mã mẫu **C++23** (`GCC 14-64`) sạch, dễ tái sử dụng cùng danh sách kiểm tra bất biến (invariant) thiết kế riêng cho lịch sử phán quyết của bạn.
+3. **Cung cấp lộ trình 12 bài tập không trùng lặp** trải đều từ Nền tảng (1600–1700), Trọng tâm mục tiêu (1800–2000) đến Nâng cao (2100–2600), loại trừ tuyệt đối toàn bộ 61 mã bài trong `solved_problem_ids` (bao gồm `438D`, `526F` và `997E`).
+
+---
+
+## 2. Trực giác Tăng tiến (Mô hình hóa Theo Gợi ý)
+
+Trước khi vội vàng viết khuôn mẫu cây phân đoạn, hãy phân tích mọi bài toán truy vấn đoạn qua bốn bước tiếp cận **theo gợi ý (hint-first)**:
+
+1. **Nhận xét 1 (Vì sao các cấu trúc tĩnh thất bại):** Mảng cộng dồn (prefix sum) trả lời truy vấn đoạn tĩnh trong $O(1)$, còn Bảng thưa (Sparse Table) trả lời các truy vấn tĩnh có tính lũy đẳng ($`\min, \max, \gcd`$) trong $O(1)$, nhưng chỉ một thao tác cập nhật điểm cũng làm vô hiệu $O(n)$ giá trị đã tính trước. Ngược lại, cập nhật trực tiếp trên mảng tốn $O(1)$ nhưng truy vấn đoạn lại tốn $O(n)$.
+2. **Nhận xét 2 (Phân cấp đoạn nhị phân):** Chia đệ quy đoạn $[1, n]$ tại trung điểm $`m = \lfloor (l+r)/2 \rfloor`$ cho đến các đoạn đơn vị $[i, i]$. Bất kỳ điểm nào cũng chỉ thuộc về $`O(\log n)`$ đoạn tổ tiên (nên cập nhật điểm chỉ tác động lên $`O(\log n)`$ nút), và bất kỳ đoạn truy vấn $[L, R]$ nào cũng phân rã thành $`O(\log n)`$ đoạn chuẩn tắc rời nhau (nên truy vấn đoạn chỉ cần gộp $`O(\log n)`$ thông tin tóm tắt đã tính sẵn).
+3. **Nhận xét 3 (Hai Câu hỏi Đại số Cốt lõi):**
+   - **Câu hỏi về phép gộp (Vị nhóm / Monoid):** *Nếu đã biết thông tin tóm tắt của $[l, m]$ và $[m+1, r]$, ta cần lưu thêm trạng thái tối thiểu nào để tính được thông tin tóm tắt của $[l, r]$ trong $O(1)$?*
+   - **Câu hỏi về cập nhật trì hoãn (Tự đồng cấu / Nhãn lười):** *Nếu áp dụng một phép biến đổi lên mọi phần tử trong $[l, r]$, ta có thể cập nhật thông tin tóm tắt của nút trong $O(1)$ và hợp thành hai phép biến đổi chờ xử lý thành một nhãn duy nhất không?*
+
+### Phân tích Theo Gợi ý: Cập nhật đoạn Affine + Truy vấn tổng đoạn (Luogu P3373)
+
+Giả sử mảng $`a[1 \dots n]`$ cần hỗ trợ nhân đoạn ($`a_i \leftarrow a_i \cdot c`$), cộng đoạn ($`a_i \leftarrow a_i + d`$) và tính tổng đoạn $`\sum_{i=L}^R a_i \pmod p`$.
+
+- **Gợi ý 1 (Điểm nghẽn của cách làm ngây thơ):** Một nhãn đơn lẻ không thể biểu diễn đồng thời hai thao tác khi chúng xen kẽ nhau: nhân sau khi cộng sẽ phóng đại lượng cộng đang chờ, trong khi cộng sau khi nhân không làm thay đổi hệ số nhân.
+- **Gợi ý 2 (Thống nhất cả hai thao tác về một họ ánh xạ):** Cả $`x \mapsto cx`$ lẫn $`x \mapsto x + d`$ đều là trường hợp riêng của ánh xạ affine $`f_{a,b}(x) = ax + b`$: phép nhân là $(c, 0)$, phép cộng là $(1, d)$ và phép đồng nhất là $(1, 0)$.
+- **Gợi ý 3 (Kiểm tra tính đóng dưới phép hợp thành):** Áp dụng nhãn cha mới hơn $`(a_p, b_p)`$ chồng lên nhãn con cũ hơn $`(a_c, b_c)`$ cho ta:
 
   ```math
   a_p(a_c x + b_c) + b_p = (a_p a_c)x + (a_p b_c + b_p)
   ```
 
-  Because the result is still affine ("**multiply first, then add / 先乘后加**"), the family is closed under composition with zero division required.
-- **Hint 4 (Check summary update):** For an interval of length $`\ell`$ with current sum $S$:
+  Vì kết quả vẫn là một ánh xạ affine ("**nhân trước, cộng sau / 先乘后加**"), họ ánh xạ này đóng dưới phép hợp thành mà không cần dùng đến phép chia.
+- **Gợi ý 4 (Kiểm tra cập nhật thông tin tóm tắt):** Với một đoạn độ dài $`\ell`$ có tổng hiện tại là $S$:
 
   ```math
   \sum_{i=1}^{\ell} (a x_i + b) = a S + \ell b
   ```
 
-  Thus both node updates and tag compositions run in $O(1)$, yielding $`O(\log n)`$ per operation.
+  Do đó cả thao tác cập nhật nút lẫn hợp thành nhãn đều chạy trong $O(1)$, đem lại độ phức tạp $`O(\log n)`$ cho mỗi truy vấn.
 
 ---
 
-## 3. Formal Theory & Proofs (OI Wiki + Chinese National Team Papers)
+## 3. Lý thuyết Hình thức & Chứng minh (OI Wiki + Bài báo Đội tuyển Quốc gia Trung Quốc)
 
-### 3.1 Dyadic Decomposition & Query Node-Visit Bound
+### 3.1 Phân rã Nhị phân & Cận số nút thăm khi Truy vấn
 
-Let $T$ be the segment tree over $[1, n]$, where each internal node covering $[l, r]$ ($l < r$) has children $[l, m]$ and $[m+1, r]$ with $`m = \lfloor (l+r)/2 \rfloor`$.
+Gọi $T$ là cây phân đoạn trên $[1, n]$, trong đó mỗi nút trong quản lý đoạn $[l, r]$ ($l < r$) có hai nút con quản lý $[l, m]$ và $[m+1, r]$ với $`m = \lfloor (l+r)/2 \rfloor`$.
 
-**Theorem 1 (Query Complexity — OI Wiki `ds/seg/`).** *Any range query $`[L, R] \subseteq [1, n]`$ visits at most $`4\lceil \log_2 n \rceil`$ nodes.*
+**Định lý 1 (Độ phức tạp Truy vấn — OI Wiki `ds/seg/`).** *Mọi truy vấn đoạn $`[L, R] \subseteq [1, n]`$ thăm tối đa $`4\lceil \log_2 n \rceil`$ nút.*
 
-**Proof.** Classify every visited node $u$ at depth $d$ into:
-- **Boundary (partially overlapping) nodes:** $`[l_u, r_u] \not\subseteq [L, R]`$ and $`[l_u, r_u] \cap [L, R] \neq \emptyset`$. Such a node must contain either $L$ or $R$ (or both) strictly inside or on its boundary without being wholly contained in $[L, R]$. Since intervals at depth $d$ are pairwise disjoint, at most **2** nodes at depth $d$ can be boundary nodes (one straddling $L$, one straddling $R$).
-- **Fully covered (terminal) nodes:** $`[l_u, r_u] \subseteq [L, R]`$. A terminal node is visited only as a child of a boundary node at depth $d - 1$, and recursion stops immediately at $u$.
+**Chứng minh.** Phân loại mỗi nút $u$ được thăm ở độ sâu $d$ thành hai nhóm:
 
-At each depth $d$, at most 2 boundary nodes expand into at most 4 children at depth $d + 1$, of which at most 2 remain boundary nodes and at most 2 terminate. Because tree height is at most $`\lceil \log_2 n \rceil + 1`$, the total number of visited nodes is bounded by $`4\lceil \log_2 n \rceil = O(\log n)`$. $`\blacksquare`$
+- **Nút biên (giao một phần):** $`[l_u, r_u] \not\subseteq [L, R]`$ và $`[l_u, r_u] \cap [L, R] \neq \emptyset`$. Một nút như vậy bắt buộc phải chứa $L$ hoặc $R$ (hoặc cả hai) mà không nằm trọn trong $[L, R]$. Vì các đoạn ở cùng độ sâu $d$ đôi một rời nhau, có tối đa **2** nút ở độ sâu $d$ là nút biên (một nút cắt ngang $L$, một nút cắt ngang $R$).
+- **Nút bị phủ hoàn toàn (nút dừng):** $`[l_u, r_u] \subseteq [L, R]`$. Một nút dừng chỉ được thăm với tư cách là con của một nút biên ở độ sâu $d - 1$, và quá trình đệ quy dừng ngay tại $u$.
 
-### 3.2 Heap-Indexed $4n$ Space Bound Proof
+Ở mỗi độ sâu $d$, tối đa 2 nút biên mở rộng ra tối đa 4 nút con ở độ sâu $d + 1$, trong đó có tối đa 2 nút tiếp tục là nút biên và tối đa 2 nút dừng lại. Do chiều cao cây không vượt quá $`\lceil \log_2 n \rceil + 1`$, tổng số nút được thăm bị chặn trên bởi $`4\lceil \log_2 n \rceil = O(\log n)`$. $`\blacksquare`$
 
-**Theorem 2 ($4n$ Array Bound — OI Wiki `ds/seg/`).** *Under 1-indexed binary heap numbering (`lc = 2p`, `rc = 2p + 1`), every node index in a segment tree over $`n \ge 1`$ elements is strictly less than $4n$.*
+### 3.2 Chứng minh Cận Không gian $4n$ khi Đánh số kiểu Heap
 
-**Proof.** The tree has height $`h = \lceil \log_2 n \rceil + 1`$ (root at depth $1$, deepest leaves at depth $h$). In the worst case, a leaf resides at the rightmost position of level $h$, giving the maximum possible node index of a full binary tree of height $h$:
+**Định lý 2 (Cận mảng $4n$ — OI Wiki `ds/seg/`).** *Với cách đánh số đống nhị phân 1-indexed (`lc = 2p`, `rc = 2p + 1`), mọi chỉ số nút trong cây phân đoạn trên $`n \ge 1`$ phần tử đều nhỏ hơn nghiêm ngặt $4n$.*
+
+**Chứng minh.** Cây có chiều cao $`h = \lceil \log_2 n \rceil + 1`$ (gốc ở độ sâu $1$, các lá sâu nhất ở độ sâu $h$). Trong trường hợp xấu nhất, một nút lá nằm ở vị trí ngoài cùng bên phải của tầng $h$, ứng với chỉ số nút lớn nhất có thể của một cây nhị phân đầy đủ chiều cao $h$:
 
 ```math
 \max(\text{idx}) \le 2^h - 1 = 2^{\lceil \log_2 n \rceil + 1} - 1 < 2^{(\log_2 n + 1) + 1} - 1 = 2^{\log_2 n + 2} - 1 = 4n - 1 < 4n
 ```
 
-The bound is asymptotically tight when $`n = 2^k + 1`$ (e.g., $`n = 5 \implies h = 4`$, max index $13 < 20$, and as $`k \to \infty`$, $`\max(\text{idx}) / n \to 4`$). Allocating `4 * n` entries is therefore both necessary and sufficient for all $`n \ge 1`$. $`\blacksquare`$
+Cận này chặt về mặt tiệm cận khi $`n = 2^k + 1`$ (chẳng hạn $`n = 5 \implies h = 4`$, chỉ số lớn nhất là $13 < 20$, và khi $`k \to \infty`$ thì $`\max(\text{idx}) / n \to 4`$). Vì vậy, cấp phát `4 * n` phần tử là điều kiện vừa cần vừa đủ cho mọi $`n \ge 1`$. $`\blacksquare`$
 
-### 3.3 Algebraic Formulation: Monoids & Endomorphism Actions
+### 3.3 Mô hình hóa Đại số: Vị nhóm (Monoid) & Tác động Tự đồng cấu
 
-Following OI Wiki (`ds/seg/`) and modern algebraic formulations:
-- **Value Monoid $`(S, \oplus, e)`$:** Node summaries form a monoid:
-  1. *Associativity:* $`(a \oplus b) \oplus c = a \oplus (b \oplus c)`$.
-  2. *Identity:* $`e \oplus a = a \oplus e = a`$.
-  - **Crucial note:** *Commutativity is NOT required.* This is why segment trees maintain non-commutative objects such as bracket-matching states (`380C`), matrix products (dynamic DP), and prefix/suffix monotone runs (`1567E`).
-- **Lazy Tag Action $`(F, \circ, \mathrm{id})`$:** Lazy tags are endomorphisms $`f: S \to S`$ satisfying:
-  1. *Homomorphism (Distributivity over merge):* $`f(a \oplus b) = f(a) \oplus f(b)`$.
-  2. *Closure under composition:* For all $`f, g \in F`$, $`g \circ f \in F`$ where $`(g \circ f)(x) = g(f(x))`$.
-  3. *Identity tag:* $`\mathrm{id}(x) = x`$.
+Theo OI Wiki (`ds/seg/`) và các mô hình đại số hiện đại:
 
-**Invariant of Lazy Propagation:** At every moment, the true summary of any leaf $i$ equals $`(f_{u_1} \circ f_{u_2} \circ \dots \circ f_{u_k})(s_i)`$, where $`u_1, \dots, u_k`$ are the ancestors of $i$ from root to leaf. Pushing down a node $u$ replaces $`(f_u, f_c, s_c)`$ with $`(\mathrm{id}, f_u \circ f_c, f_u(s_c))`$ for each child $c$, preserving the invariant for every leaf in $u$'s subtree.
+- **Vị nhóm giá trị (Value Monoid) $`(S, \oplus, e)`$:** Các thông tin tóm tắt tại nút lập thành một vị nhóm (monoid):
+  1. *Tính kết hợp:* $`(a \oplus b) \oplus c = a \oplus (b \oplus c)`$.
+  2. *Phần tử đơn vị:* $`e \oplus a = a \oplus e = a`$.
+  - **Lưu ý quan trọng:** *KHÔNG yêu cầu tính giao hoán.* Đây là lý do cây phân đoạn quản lý được các đối tượng không giao hoán như trạng thái khớp ngoặc (`380C`), tích ma trận (quy hoạch động động) và các dãy con đơn điệu tiền tố/hậu tố (`1567E`).
+- **Tác động Nhãn lười (Lazy Tag Action) $`(F, \circ, \mathrm{id})`$:** Các nhãn lười là những tự đồng cấu $`f: S \to S`$ thỏa mãn:
+  1. *Đồng cấu (Phân phối qua phép gộp):* $`f(a \oplus b) = f(a) \oplus f(b)`$.
+  2. *Đóng dưới phép hợp thành:* Với mọi $`f, g \in F`$, ta có $`g \circ f \in F`$ với $`(g \circ f)(x) = g(f(x))`$.
+  3. *Nhãn đơn vị:* $`\mathrm{id}(x) = x`$.
 
-### 3.4 Potential Analysis of Segment Tree Beats (Ji Ruyi, 2016)
+**Bất biến (Invariant) của Cập nhật lười (Lazy Propagation):** Tại mọi thời điểm, giá trị thực của bất kỳ nút lá $i$ nào đều bằng $`(f_{u_1} \circ f_{u_2} \circ \dots \circ f_{u_k})(s_i)`$, trong đó $`u_1, \dots, u_k`$ là các nút tổ tiên của $i$ đi từ gốc xuống lá. Thao tác đẩy nhãn `pushdown` tại nút $u$ thay bộ $`(f_u, f_c, s_c)`$ bằng $`(\mathrm{id}, f_u \circ f_c, f_u(s_c))`$ cho từng nút con $c$, bảo toàn tuyệt đối bất biến này cho mọi nút lá trong cây con gốc $u$.
 
-In *《区间最值操作与历史最值问题》* (IOI 2016 China National Team Paper; OI Wiki `ds/seg-beats/`), **Ji Ruyi (吉如一)** analyzed range `chmin` ($`a_i \leftarrow \min(a_i, v)`$) combined with range sum queries.
+### 3.4 Phân tích Thế năng của Segment Tree Beats (Ji Ruyi, 2016)
 
-Each node stores `(mx, se, cnt, sum)`: the maximum value `mx`, the **strictly** second-largest value `se` ($`-\infty`$ if all elements in the node are equal), the multiplicity `cnt` of `mx`, and the interval `sum`. Updating a fully covered node with `chmin(v)` follows a three-way pruning rule:
-1. $`v \ge \text{mx}`$: No element changes; return immediately.
-2. $`\text{se} < v < \text{mx}`$: Exactly the `cnt` elements equal to `mx` become $v$. Update $`\text{sum} \leftarrow \text{sum} + \text{cnt} \cdot (v - \text{mx})`$, $`\text{mx} \leftarrow v`$, attach a lazy `chmin` tag, and return.
-3. $`v \le \text{se}`$: Recurse into both children and `pushup`.
+Trong bài báo *《区间最值操作与历史最值问题》* (Bài báo Đội tuyển Quốc gia Trung Quốc IOI 2016; OI Wiki `ds/seg-beats/`), **Ji Ruyi (吉如一)** đã phân tích thao tác `chmin` trên đoạn ($`a_i \leftarrow \min(a_i, v)`$) kết hợp với truy vấn tổng đoạn.
 
-**Theorem 3 (Pure `chmin` + Range Sum — Ji Ruyi, 2016).** $m$ *range `chmin` updates and range sum queries on an array of size $n$ run in amortized $`O((n + m)\log n)`$ time.*
+Mỗi nút lưu bộ bốn `(mx, se, cnt, sum)`: giá trị lớn nhất `mx`, giá trị lớn thứ nhì **nghiêm ngặt** `se` ($`-\infty`$ nếu mọi phần tử trong nút đều bằng nhau), số lần xuất hiện `cnt` của `mx`, và tổng đoạn `sum`. Cập nhật một nút bị phủ hoàn toàn bằng `chmin(v)` tuân theo quy tắc cắt tỉa 3 nhánh:
 
-**Proof Sketch (Tag-Class Potential).** Assign every node $u$ a virtual tag $`t_u = \text{mx}_u`$ if $u$ is the root or $`\text{mx}_u < \text{mx}_{\text{parent}(u)}`$ (representing a distinct maximum-value class). Define the potential $`\Phi`$ as the total number of nodes holding a virtual tag. Initially, $`\Phi \le 2n`$.
-- Each `chmin` visits $`O(\log n)`$ boundary nodes, creating at most $`O(\log n)`$ new virtual tags (increasing $`\Phi`$ by $`O(\log n)`$).
-- Whenever recursion enters Case 3 ($`v \le \text{se}_u`$) at a node $u$, the subtree of $u$ contains at least two distinct virtual tag values ($`\text{mx}_u`$ and $`\text{se}_u`$, both $`\ge v`$). After the recursive call completes, all elements $`\ge v`$ in $u$'s subtree are clamped to $v$, collapsing all those distinct tag values into a single class at $u$ and strictly decreasing $`\Phi`$ by at least $1$.
-- Hence the total number of Case 3 recursive steps across all $m$ operations is bounded by $`O((n + m)\log n)`$. $`\blacksquare`$
+1. $`v \ge \text{mx}`$: Không có phần tử nào thay đổi; thoát ngay.
+2. $`\text{se} < v < \text{mx}`$: Chính xác `cnt` phần tử bằng `mx` chuyển thành $v$. Cập nhật $`\text{sum} \leftarrow \text{sum} + \text{cnt} \cdot (v - \text{mx})`$, $`\text{mx} \leftarrow v`$, gắn nhãn lười `chmin` rồi thoát.
+3. $`v \le \text{se}`$: Đệ quy xuống cả hai nút con rồi `pushup`.
 
-**Theorem 4 (`chmin` + Range Addition — Ji Ruyi, 2016).** *When range addition (`add`) is combined with `chmin`, the amortized complexity is $`O((n + m)\log^2 n)`$.*
+**Định lý 3 (`chmin` thuần túy + Tổng đoạn — Ji Ruyi, 2016).** *Thực hiện $m$ thao tác cập nhật đoạn `chmin` và truy vấn tổng đoạn trên mảng kích thước $n$ tốn thời gian khấu hao $`O((n + m)\log n)`$.*
 
-**Proof Sketch (Depth-Weighted Potential).** Range addition can invalidate the virtual-tag structure along $`O(\log n)`$ boundary nodes by pushing tags downward. Replace $`\Phi`$ with the **depth-weighted potential**:
+**Phác thảo Chứng minh (Thế năng theo Lớp nhãn).** Gán cho mỗi nút $u$ một nhãn ảo $`t_u = \text{mx}_u`$ nếu $u$ là gốc hoặc $`\text{mx}_u < \text{mx}_{\text{parent}(u)}`$ (đại diện cho một lớp giá trị lớn nhất phân biệt). Định nghĩa thế năng $`\Phi`$ là tổng số nút đang giữ nhãn ảo. Ban đầu, $`\Phi \le 2n`$.
+
+- Mỗi thao tác `chmin` thăm $`O(\log n)`$ nút biên, tạo ra tối đa $`O(\log n)`$ nhãn ảo mới (làm tăng $`\Phi`$ thêm $`O(\log n)`$).
+- Mỗi khi đệ quy đi vào Nhánh 3 ($`v \le \text{se}_u`$) tại nút $u$, cây con gốc $u$ chứa ít nhất hai giá trị nhãn ảo phân biệt ($`\text{mx}_u`$ và $`\text{se}_u`$, cả hai đều $`\ge v`$). Sau khi lời gọi đệ quy hoàn tất, mọi phần tử $`\ge v`$ trong cây con gốc $u$ đều bị kẹp về $v$, hợp nhất toàn bộ các lớp nhãn phân biệt đó thành một lớp duy nhất tại $u$ và làm giảm chặt $`\Phi`$ đi ít nhất $1$.
+- Do đó tổng số bước đệ quy Nhánh 3 trên toàn bộ $m$ thao tác bị chặn trên bởi $`O((n + m)\log n)`$. $`\blacksquare`$
+
+**Định lý 4 (`chmin` + Cộng đoạn — Ji Ruyi, 2016).** *Khi kết hợp cập nhật cộng đoạn (`add`) với `chmin`, độ phức tạp khấu hao là $`O((n + m)\log^2 n)`$.*
+
+**Phác thảo Chứng minh (Thế năng có Trọng số Độ sâu).** Phép cộng đoạn có thể phá vỡ cấu trúc nhãn ảo dọc theo $`O(\log n)`$ nút biên khi đẩy nhãn xuống. Hãy thay $`\Phi`$ bằng **hàm thế năng có trọng số độ sâu**:
 
 ```math
-\Phi = \sum_{u \text{ has virtual tag}} \text{depth}(u)
+\Phi = \sum_{u \text{ có nhãn ảo}} \text{depth}(u)
 ```
 
-Initially $`\Phi = O(n \log n)`$. Each range `add` modifies at most $`O(\log n)`$ boundary nodes, each of depth $`\le \log n`$, increasing $`\Phi`$ by at most $`O(\log^2 n)`$. Each Case 3 recursion destroys at least one tag of depth $`\ge 1`$, paying $O(1)$ per unit decrease of $`\Phi`$. Thus total work is $`O((n + m)\log^2 n)`$. $`\blacksquare`$
+Ban đầu $`\Phi = O(n \log n)`$. Mỗi thao tác `add` trên đoạn làm biến đổi tối đa $`O(\log n)`$ nút biên, mỗi nút có độ sâu $`\le \log n`$, nên làm tăng $`\Phi`$ tối đa $`O(\log^2 n)`$. Mỗi lần đệ quy Nhánh 3 phá hủy ít nhất một nhãn ở độ sâu $`\ge 1`$, chi trả $O(1)$ cho mỗi đơn vị giảm của $`\Phi`$. Vì vậy tổng chi phí là $`O((n + m)\log^2 n)`$. $`\blacksquare`$
 
-### 3.5 Historical Extrema & Tag Lifespan (Ji Ruyi, 2016)
+### 3.5 Cực trị Lịch sử & Vòng đời Nhãn (Ji Ruyi, 2016)
 
-To answer historical maximum queries ($`\max_{t \le \text{now}} a_i^{(t)}`$) under range addition, Ji Ruyi formalized **tag lifespan (标记的生存周期)**: between two consecutive `pushdown`s of node $u$, the incoming additive updates $`\delta_1, \dots, \delta_k`$ produce a current cumulative tag $`\text{add}_u = \sum_{i=1}^k \delta_i`$ and a **historical peak prefix** $`\text{his\_add}_u = \max_{0 \le j \le k} \sum_{i=1}^j \delta_i \ge 0`$.
+Để trả lời các truy vấn cực đại lịch sử ($`\max_{t \le \text{now}} a_i^{(t)}`$) dưới thao tác cộng đoạn, Ji Ruyi đã hình thức hóa khái niệm **vòng đời nhãn (标记的生存周期)**: giữa hai lần `pushdown` liên tiếp tại nút $u$, chuỗi các lần cập nhật cộng đi vào $`\delta_1, \dots, \delta_k`$ tạo thành nhãn tích lũy hiện tại $`\text{add}_u = \sum_{i=1}^k \delta_i`$ và **đỉnh tiền tố lịch sử** $`\text{his\_add}_u = \max_{0 \le j \le k} \sum_{i=1}^j \delta_i \ge 0`$.
 
-When pushing parent $p$'s tag $`(\text{add}_p, \text{his\_add}_p)`$ onto child $c$'s tag $`(\text{add}_c, \text{his\_add}_c)`$, any prefix of $p$'s lifespan appended after $c$'s current state reaches $`\text{add}_c + \text{his\_add}_p`$:
+Khi đẩy nhãn của nút cha $p$ là $`(\text{add}_p, \text{his\_add}_p)`$ xuống nhãn của nút con $c$ là $`(\text{add}_c, \text{his\_add}_c)`$, bất kỳ tiền tố nào trong vòng đời của $p$ nối tiếp sau trạng thái hiện tại của $c$ sẽ đạt giá trị đỉnh $`\text{add}_c + \text{his\_add}_p`$:
 
 ```math
 \text{his\_mx}_c \leftarrow \max(\text{his\_mx}_c,\ \text{mx}_c + \text{his\_add}_p), \qquad \text{his\_add}_c \leftarrow \max(\text{his\_add}_c,\ \text{add}_c + \text{his\_add}_p)
@@ -138,49 +143,50 @@ When pushing parent $p$'s tag $`(\text{add}_p, \text{his\_add}_p)`$ onto child $
 \text{mx}_c \leftarrow \text{mx}_c + \text{add}_p, \qquad \text{add}_c \leftarrow \text{add}_c + \text{add}_p
 ```
 
-When combined with `chmin` (as in Luogu P6242), partition elements inside each node into **maximum elements** and **non-maximum elements**, maintaining dual-channel tags `(add1, his_add1)` for maximums and `(add2, his_add2)` for non-maximums; a `chmin` in Case 2 simply shifts `add1` by $`v - \text{mx}`$ while leaving `add2` untouched.
+Khi kết hợp với `chmin` (như trong bài Luogu P6242), ta phân hoạch các phần tử trong mỗi nút thành **nhóm phần tử cực đại** và **nhóm phần tử không cực đại**, duy trì hai kênh nhãn song song `(add1, his_add1)` cho phần tử cực đại và `(add2, his_add2)` cho phần tử không cực đại; khi đó thao tác `chmin` ở Nhánh 2 chỉ đơn giản là dịch chuyển `add1` thêm $`v - \text{mx}`$ mà giữ nguyên `add2`.
 
-### 3.6 Amortized Complexity of Segment Tree Merging (Ren Xuandi, 2018)
+### 3.6 Độ phức tạp Khấu hao của Gộp Cây phân đoạn (Ren Xuandi, 2018)
 
-In *《解决树上连通块问题的一些技巧和工具》* (IOI 2018 China National Team Paper; OI Wiki `ds/seg-merge-split/`), **Ren Xuandi (任轩笛)** systematized **Overall DP via Segment Tree Merging (线段树合并维护整体 DP)**.
+Trong bài báo *《解决树上连通块问题的一些技巧和工具》* (Bài báo Đội tuyển Quốc gia Trung Quốc IOI 2018; OI Wiki `ds/seg-merge-split/`), **Ren Xuandi (任轩笛)** đã hệ thống hóa kỹ thuật **Quy hoạch động tổng thể qua Gộp Cây phân đoạn (线段树合并维护整体 DP)**.
 
-**Theorem 5 (Amortized Merging).** *Merging a forest of dynamic value segment trees containing $N$ total point insertions over coordinate domain $[1, V]$ takes $`O(N \log V)`$ total time and space.*
+**Định lý 5 (Gộp cây Khấu hao).** *Gộp một rừng các cây phân đoạn động theo miền giá trị chứa tổng cộng $N$ thao tác chèn điểm trên miền tọa độ $[1, V]$ tốn tổng thời gian và bộ nhớ là $`O(N \log V)`$.*
 
-**Proof.** Let $`\Phi`$ be the total number of currently allocated nodes across all trees. Each point insertion allocates at most $`\lceil \log_2 V \rceil + 1`$ nodes, so $`\Phi`$ increases by at most $`O(N \log V)`$ in total. In `merge(u, v)`, if `u == 0` or `v == 0`, the call returns in $O(1)$ without recursing. If both `u` and `v` are non-empty, `merge` recurses into `(ls[u], ls[v])` and `(rs[u], rs[v])` and absorbs node `v` into `u`, permanently decreasing $`\Phi`$ by $1$. Therefore, the total number of non-trivial recursive calls across all merges is bounded by the total number of allocated nodes, $`O(N \log V)`$. $`\blacksquare`$
+**Chứng minh.** Gọi $`\Phi`$ là tổng số nút hiện đang được cấp phát trên toàn bộ các cây. Mỗi thao tác chèn điểm cấp phát tối đa $`\lceil \log_2 V \rceil + 1`$ nút, nên $`\Phi`$ tăng tổng cộng không quá $`O(N \log V)`$. Trong hàm `merge(u, v)`, nếu `u == 0` hoặc `v == 0`, lời gọi trả về ngay trong $O(1)$ mà không đệ quy. Nếu cả `u` và `v` đều khác rỗng, `merge` đệ quy vào `(ls[u], ls[v])` và `(rs[u], rs[v])` đồng thời hấp thụ nút `v` vào `u`, làm giảm vĩnh viễn $`\Phi`$ đi $1$. Vì vậy, tổng số lời gọi đệ quy không tầm thường trên mọi phép gộp bị chặn trên bởi tổng số nút từng được cấp phát, tức $`O(N \log V)`$. $`\blacksquare`$
 
 ---
 
-## 4. Variants, Extensions & Constant-Factor Optimizations
+## 4. Biến thể, Mở rộng & Tối ưu Hằng số
 
-| Variant | Update / Query Time | Space | Core Mechanism / Invariant | Primary Source |
+| Biến thể | Thời gian Cập nhật / Truy vấn | Bộ nhớ | Cơ chế Cốt lõi / Bất biến (Invariant) | Nguồn gốc |
 | :--- | :--- | :--- | :--- | :--- |
-| **Recursive Lazy SegTree** | $`O(\log n)`$ / $`O(\log n)`$ | $4n$ | Monoid $`(S, \oplus, e)`$ + Endomorphism $`(F, \circ, \mathrm{id})`$ | OI Wiki `ds/seg/` |
-| **Iterative / zkw SegTree** | $`O(\log n)`$ (2–3× faster) | $2M$ ($`M=2^{\lceil\log_2(n+2)\rceil}`$) | Bottom-up open-interval bitwise traversal (`s ^ t ^ 1`); permanent tags (`标记永久化`) | Zhang Kunwei (2010), OI Wiki `ds/seg/` |
-| **Segment Tree Binary Walk** | $`O(\log n)`$ | $4n$ | Descend left/right checking predicate on accumulated prefix (eliminates $`\log^2 n`$ binary search) | OI Wiki `ds/seg/`, CP-Algorithms |
-| **Dynamic Allocation (动态开点)** | $`O(\log V)`$ | $`O(M \log V)`$ | Explicit `ls[p], rs[p]` pool for sparse $`V \le 10^9`$; allocate missing children in `pushdown` | OI Wiki `ds/seg/` |
-| **Segment Tree Beats** | $`O(\log n)`$ / $`O(\log^2 n)`$ amort. | $4n$ | `(mx, se, cnt, sum)` three-way pruning + dual-channel historical tags | Ji Ruyi (2016), OI Wiki `ds/seg-beats/` |
-| **Persistent (主席树)** | $`O(\log V)`$ | $`O((n+m)\log V)`$ | Path copying ($`O(\log V)`$ cloned nodes per update); prefix difference for range $k$-th | OI Wiki `ds/persistent-seg/` |
-| **Merge & Split (合并/分裂)** | $`O(N \log V)`$ total / $`O(\log V)`$ split | $`O(N \log V)`$ | Node-destruction potential for tree DP merging; detached-prefix splitting | Ren Xuandi (2018), OI Wiki `ds/seg-merge-split/` |
-| **Li Chao Tree (李超线段树)** | $`O(\log V)`$ line / $`O(\log^2 V)`$ seg | $4V$ or $`O(M\log V)`$ | Permanent tag storing dominant line at midpoint $m$; push losing line into 1 half | OI Wiki `ds/li-chao-tree/` |
-| **Graph Construction (优化建图)** | $`O(\log n)`$ edges/op | $`O(n + m\log n)`$ edges | Out-tree (parent $`\to`$ child, wt 0) + In-tree (child $`\to`$ parent, wt 0) sharing leaves | OI Wiki `ds/seg/` |
-| **Offline D&C (线段树分治)** | $`O(Q \log Q \cdot T_{\text{op}})`$ | $`O(Q \log Q)`$ | Attach object lifetime $`[t_l, t_r]`$ to time-tree nodes; DFS with rollback DSU/basis | OI Wiki `misc/seg-offline/` |
-| **Nested Trees (树套树)** | $`O(\log^2 n)`$ | $`O(n \log^2 n)`$ | Outer Fenwick/SegTree + inner dynamic SegTree/BST for 2D / dynamic $k$-th | OI Wiki `ds/treetree/seg-seg/` |
-| **Scanline / Coverage Tree** | $`O(\log V)`$ | $4V$ | Non-pushdown `cover_cnt` + `covered_len` (updates come in matched `+1/-1` pairs) | Xue Mao (2004), Lin Tao (2004) |
+| **Cây phân đoạn Lazy đệ quy** | $`O(\log n)`$ / $`O(\log n)`$ | $4n$ | Vị nhóm (Monoid) $`(S, \oplus, e)`$ + Tự đồng cấu $`(F, \circ, \mathrm{id})`$ | OI Wiki `ds/seg/` |
+| **Cây phân đoạn vòng lặp / ZKW Segment Tree** | $`O(\log n)`$ (nhanh hơn 2–3×) | $2M$ ($`M=2^{\lceil\log_2(n+2)\rceil}`$) | Duyệt khoảng mở từ dưới lên bằng thao tác bit (`s ^ t ^ 1`); nhãn vĩnh viễn (`标记永久化`) | Zhang Kunwei (2010), OI Wiki `ds/seg/` |
+| **Đi bộ nhị phân trên Cây phân đoạn** | $`O(\log n)`$ | $4n$ | Đi xuống trái/phải kiểm tra vị từ trên tiền tố tích lũy (loại bỏ $`\log^2 n`$ của chặt nhị phân) | OI Wiki `ds/seg/`, CP-Algorithms |
+| **Cây phân đoạn động (Dynamic Segment Tree / 动态开点)** | $`O(\log V)`$ | $`O(M \log V)`$ | Mảng chỉ số con tường minh `ls[p], rs[p]` cho miền thưa $`V \le 10^9`$; cấp phát con thiếu trong `pushdown` | OI Wiki `ds/seg/` |
+| **Segment Tree Beats** | $`O(\log n)`$ / $`O(\log^2 n)`$ khấu hao | $4n$ | Cắt tỉa 3 nhánh `(mx, se, cnt, sum)` + nhãn cực trị lịch sử hai kênh | Ji Ruyi (2016), OI Wiki `ds/seg-beats/` |
+| **Cây phân đoạn bền vững (Persistent / Cây Chủ Tịch / 主席树)** | $`O(\log V)`$ | $`O((n+m)\log V)`$ | Sao chép đường đi ($`O(\log V)`$ nút nhân bản mỗi lần cập nhật); hiệu tiền tố tìm thứ tự thứ $k$ | OI Wiki `ds/persistent-seg/` |
+| **Gộp & Tách (合并/分裂)** | $`O(N \log V)`$ tổng / $`O(\log V)`$ tách | $`O(N \log V)`$ | Thế năng hủy nút cho gộp DP trên cây; tách tiền tố rời | Ren Xuandi (2018), OI Wiki `ds/seg-merge-split/` |
+| **Cây Li Chao (李超线段树)** | $`O(\log V)`$ đường / $`O(\log^2 V)`$ đoạn | $4V$ hoặc $`O(M\log V)`$ | Nhãn vĩnh viễn lưu đường ưu thế tại trung điểm $m$; đẩy đường thua xuống 1 nửa | OI Wiki `ds/li-chao-tree/` |
+| **Tối ưu dựng đồ thị (优化建图)** | $`O(\log n)`$ cạnh/thao tác | $`O(n + m\log n)`$ cạnh | Cây hướng ra (cha $`\to`$ con, trọng số 0) + Cây hướng vào (con $`\to`$ cha, trọng số 0) dùng chung lá | OI Wiki `ds/seg/` |
+| **Chia để trị ngoại tuyến (线段树分治)** | $`O(Q \log Q \cdot T_{\text{op}})`$ | $`O(Q \log Q)`$ | Gắn vòng đời đối tượng $`[t_l, t_r]`$ lên nút cây thời gian; DFS kèm DSU/cơ sở có hoàn tác | OI Wiki `misc/seg-offline/` |
+| **Cây lồng cây (树套树)** | $`O(\log^2 n)`$ | $`O(n \log^2 n)`$ | Fenwick/Cây phân đoạn ngoài + Cây phân đoạn động/BST trong cho 2D / thứ tự thứ $k$ động | OI Wiki `ds/treetree/seg-seg/` |
+| **Cây đường quét / Độ phủ** | $`O(\log V)`$ | $4V$ | `cover_cnt` + `covered_len` không cần `pushdown` (các cập nhật đi theo cặp khớp `+1/-1`) | Xue Mao (2004), Lin Tao (2004) |
 
-### Key Constant-Factor & Architectural Notes
+### Ghi chú Trọng tâm về Tối ưu Hằng số & Kiến trúc
 
-1. **zkw Segment Tree & Permanent Tags (Zhang Kunwei, 2010):** When range updates are commutative (e.g., range add + range sum/min), storing tags permanently along the $`O(\log n)`$ canonical nodes and accumulating ancestor tags on the way up avoids `pushdown` entirely—essential for tight time/memory limits (like `1354D` with $`n, q \le 10^6`$ and 28 MB RAM) and persistent range updates.
-2. **Segment Tree Walk vs. Binary Search + Query:** Whenever you need "first index $`r \ge l`$ where $`P(\text{query}(l, r))`$ fails" (e.g., `1208D`, `1439C`), walking the tree directly cuts $`O(\log^2 n)`$ to $`O(\log n)`$ with cleaner code.
-3. **Fenwick Outer + Dynamic SegTree Inner:** In nested 2D problems, replacing the outer segment tree with a Fenwick tree halves memory and reduces runtime constant factors by ~3–4× while keeping $`O(\log^2 n)`$ complexity (OI Wiki `ds/treetree/fenwick-seg/`).
+1. **ZKW Segment Tree & Nhãn vĩnh viễn (Zhang Kunwei, 2010):** Khi thao tác cập nhật đoạn có tính giao hoán (như cộng đoạn + tổng/min đoạn), việc lưu nhãn vĩnh viễn dọc theo $`O(\log n)`$ nút chuẩn tắc và cộng dồn nhãn tổ tiên khi đi ngược lên giúp bỏ hoàn toàn `pushdown` — cực kỳ hữu ích khi giới hạn thời gian/bộ nhớ gắt (như bài `1354D` với $`n, q \le 10^6`$ và chỉ 28 MB RAM) hoặc khi cập nhật đoạn trên cây phân đoạn bền vững.
+2. **Đi bộ trên Cây phân đoạn so với Chặt nhị phân + Truy vấn:** Bất cứ khi nào cần tìm "chỉ số $`r \ge l`$ đầu tiên làm vị từ $`P(\text{query}(l, r))`$ sai" (ví dụ `1208D`, `1439C`), đi bộ trực tiếp trên cây giúp giảm độ phức tạp từ $`O(\log^2 n)`$ xuống $`O(\log n)`$ mà mã nguồn còn gọn gàng hơn.
+3. **Fenwick bên ngoài + Cây phân đoạn động bên trong:** Trong các bài toán 2D lồng cây, thay cây phân đoạn ngoài bằng cây Fenwick giúp giảm một nửa bộ nhớ và giảm hằng số thời gian khoảng 3–4× trong khi vẫn giữ nguyên độ phức tạp $`O(\log^2 n)`$ (OI Wiki `ds/treetree/fenwick-seg/`).
 
 ---
 
-## 5. Idiomatic Reference Implementation (`C++23`) & Pitfall Guardrails
+## 5. Cài đặt Chuẩn (`C++23`) & Danh sách Kiểm tra Bẫy Lỗi
 
-The following self-contained **C++23** file (compiled and verified with `-std=c++23 -O2 -Wall -Wextra -Wshadow`) provides:
-1. A generic **Algebraic Lazy Segment Tree** (`LazySegTree`) with `max_right` binary walk, instantiated for **Affine (`mul` + `add`) + Range Sum** (Luogu P3373).
-2. A compact **Segment Tree Beats** (`SegTreeBeats`) implementing Ji Ruyi's `chmin` + `add` + `sum` / `max`.
-3. A deterministic **randomized brute-force stress harness** verifying both structures across thousands of operations—mirroring the exact stress-testing workflow recommended to cut your `WRONG_ANSWER` rate.
+Đoạn mã **C++23** độc lập dưới đây (đã được biên dịch và kiểm chứng với `-std=c++23 -O2 -Wall -Wextra -Wshadow`) cung cấp:
+
+1. Một lớp **Cây phân đoạn cập nhật lười tổng quát theo đại số** (`LazySegTree`) tích hợp sẵn đi bộ nhị phân `max_right`, được khởi tạo cụ thể cho bài toán **Biến đổi Affine (`mul` + `add`) + Tổng đoạn** (Luogu P3373).
+2. Một lớp **Segment Tree Beats** (`SegTreeBeats`) gọn nhẹ cài đặt các thao tác `chmin` + `add` + `sum` / `max` của Ji Ruyi.
+3. Một bộ **kiểm thử sinh test ngẫu nhiên (stress test) đối chiếu thuật toán vét cạn (brute-force)** có tính tất định, kiểm chứng cả hai cấu trúc qua hàng nghìn thao tác — phản ánh đúng quy trình stress test khuyến nghị nhằm kéo giảm tỷ lệ `WRONG_ANSWER` của bạn.
 
 ```cpp
 #include <algorithm>
@@ -194,8 +200,8 @@ The following self-contained **C++23** file (compiled and verified with `-std=c+
 using i64 = std::int64_t;
 
 // ============================================================================
-// 1. Generic Algebraic Lazy Segment Tree (1-indexed heap, 4*n space, C++23)
-//    Supports point_set, range_apply, range_query, and O(log n) max_right walk.
+// 1. Cây phân đoạn cập nhật lười đại số tổng quát (heap 1-indexed, 4*n, C++23)
+//    Hỗ trợ point_set, range_apply, range_query và đi bộ max_right O(log n).
 // ============================================================================
 template <class S, auto op, auto e, class F, auto mapping, auto composition, auto id>
 class LazySegTree {
@@ -214,20 +220,20 @@ public:
         point_set(1, 0, n_ - 1, idx, val);
     }
 
-    // Apply tag f to [ql, qr] (0-indexed, inclusive)
+    // Áp dụng nhãn f lên đoạn [ql, qr] (0-indexed, đóng hai đầu)
     void range_apply(int ql, int qr, const F& f) {
         if (ql > qr || qr < 0 || ql >= n_) return;
         range_apply(1, 0, n_ - 1, std::max(0, ql), std::min(n_ - 1, qr), f);
     }
 
-    // Query op(a[ql..qr]) (0-indexed, inclusive); returns e() if empty
+    // Truy vấn op(a[ql..qr]) (0-indexed, đóng hai đầu); trả về e() nếu đoạn rỗng
     S range_query(int ql, int qr) {
         if (ql > qr || qr < 0 || ql >= n_) return e();
         return range_query(1, 0, n_ - 1, std::max(0, ql), std::min(n_ - 1, qr));
     }
 
-    // Returns largest r in [l, n] such that pred(op(a[l..r-1])) == true.
-    // Requires pred(e()) == true and monotonicity of pred over prefixes.
+    // Trả về r lớn nhất trong [l, n] sao cho pred(op(a[l..r-1])) == true.
+    // Yêu cầu pred(e()) == true và tính đơn điệu của pred trên các tiền tố.
     template <class Pred>
     int max_right(int l, Pred pred) {
         assert(0 <= l && l <= n_);
@@ -323,7 +329,7 @@ private:
     }
 };
 
-// Instantiation: Range Affine (a*x + b) + Range Sum mod 998244353 (Luogu P3373)
+// Khởi tạo cụ thể: Biến đổi Affine (a*x + b) + Tổng đoạn mod 998244353 (Luogu P3373)
 constexpr i64 MOD = 998244353;
 
 struct SumNode {
@@ -344,14 +350,14 @@ SumNode e_sum() { return {0, 0}; }
 SumNode map_affine(const AffineTag& f, const SumNode& x) {
     return {(f.mul * x.sum + f.add * x.len) % MOD, x.len};
 }
-// Parent tag f applied AFTER child tag g: f(g(x)) = (f.mul*g.mul)x + (f.mul*g.add + f.add)
+// Nhãn cha f áp dụng SAU nhãn con g: f(g(x)) = (f.mul*g.mul)x + (f.mul*g.add + f.add)
 AffineTag comp_affine(const AffineTag& f, const AffineTag& g) {
     return {(f.mul * g.mul) % MOD, (f.mul * g.add + f.add) % MOD};
 }
 AffineTag id_affine() { return {1, 0}; }
 
 // ============================================================================
-// 2. Segment Tree Beats (Ji Ruyi 2016): Range chmin + Range add + Sum / Max
+// 2. Segment Tree Beats (Ji Ruyi 2016): chmin đoạn + cộng đoạn + Tổng / Max
 // ============================================================================
 class SegTreeBeats {
 public:
@@ -422,7 +428,7 @@ private:
             apply_add(p << 1 | 1, tr_[p].add);
             tr_[p].add = 0;
         }
-        // Implicit chmin tag: parent's mx is strictly smaller than child's mx
+        // Nhãn chmin ẩn: giá trị mx của nút cha nhỏ hơn chặt mx của nút con
         apply_chmin(p << 1, tr_[p].mx);
         apply_chmin(p << 1 | 1, tr_[p].mx);
     }
@@ -485,7 +491,7 @@ private:
 };
 
 // ============================================================================
-// 3. Deterministic Randomized Stress Harness (Brute-Force Oracle)
+// 3. Khung kiểm thử sinh test ngẫu nhiên (stress test) đối chiếu vét cạn
 // ============================================================================
 int main() {
     std::ios::sync_with_stdio(false);
@@ -493,7 +499,7 @@ int main() {
 
     std::mt19937_64 rng(20261202);
 
-    // Stress-test LazySegTree (Affine + Sum + max_right on non-negative weights)
+    // Kiểm thử LazySegTree (Affine + Tổng đoạn + max_right trên trọng số không âm)
     {
         const int n = 37;
         std::vector<i64> brute(n);
@@ -526,7 +532,7 @@ int main() {
         }
     }
 
-    // Stress-test SegTreeBeats (chmin + add + sum + max)
+    // Kiểm thử SegTreeBeats (chmin + add + sum + max)
     {
         const int n = 41;
         std::vector<i64> brute(n);
@@ -563,84 +569,84 @@ int main() {
 }
 ```
 
-### Pitfall & Invariant Guardrail Checklist (Calibrated to `Raiden_Shougun`'s Verdict Profile)
+### Danh sách Kiểm tra Bẫy Lỗi & Bất biến (Hiệu chỉnh theo Hồ sơ Phán quyết của `Raiden_Shougun`)
 
-- **Preventing `WRONG_ANSWER` (52/126 submissions — 41.3%):**
-  1. **Lazy Composition Direction:** Always verify `composition(parent, child)` applies `child` first and `parent` second. For affine tags, `(a_p, b_p) ∘ (a_c, b_c) = (a_p a_c, a_p b_c + b_p)`—never add before multiplying.
-  2. **Non-Commutative Merge Order:** Always write `op(left_child, right_child)` in `pushup`, `range_query`, and `max_right`. Never assume `op(a, b) == op(b, a)`.
-  3. **Missing `pushdown`:** Every descending operation—including `point_set`, `range_query`, and `max_right`—must call `pushdown(p)` before reading children.
-  4. **Sentinel & Zero-Tag Collisions:** For range-assign problems (like `1478E` or `558E`), `0` is a valid assigned value; use an explicit `has_lazy` flag (as in `LazySegTree` above) or a sentinel outside the value domain (e.g., `-1`). In `SegTreeBeats`, initialize `se = NEG_INF` (never `0`, which breaks negative arrays!).
-  5. **64-bit Overflow:** Always compute `sum += 1LL * len * val` with `int64_t` (`i64`) before multiplying; `int * int` overflows silently on $`n \le 2 \times 10^5, v \le 10^9`$.
-  6. **30-Second Stress Test Rule:** Whenever you write a custom lazy tag or monoid in a Div. 2 D/E, test it against a 15-line brute-force loop on $`n \le 20, q \le 500`$ before submitting.
-- **Preventing `RUNTIME_ERROR` (4/126):**
-  - Allocate `4 * n` for recursive trees (Theorem 2). Guard against empty intervals (`ql > qr`).
-  - In dynamic/persistent segment trees, **never hold raw references or pointers into a growing `std::vector<Node>`** (`tr[p].ls = new_node()` triggers UB if `push_back` reallocates); either `reserve()` upfront or assign to a local `int child = new_node(); tr[p].ls = child;`.
-- **Preventing `TIME_LIMIT_EXCEEDED` (4/126) & `MEMORY_LIMIT_EXCEEDED` (1/126):**
-  - Always include `std::ios::sync_with_stdio(false); std::cin.tie(nullptr);`.
-  - When $`n = 10^6`$ with tight memory (e.g., `1354D` has a **28 MB** limit!), avoid `std::vector` of heavy structs or `4n` 64-bit nodes; use `int32_t` counts, iterative zkw (`2M`), or a Fenwick tree with binary lifting.
-
----
-
-## 6. Curated Topic Problemset (Personalized Practice Ladder)
-
-All **12 problems** below are **verified unsolved** for `Raiden_Shougun` (strictly zero overlap with the 61 IDs in `solved_problem_ids` in `data/cf_profile.json`). Already-solved segment-tree problems (`438D`, `526F`, `997E`) are intentionally excluded.
-
-### Tier 1: Foundational / Warm-up (1600–1700) — Lock In Mechanics & Clean Monoids
-
-| Problem | Rating | Specific Variant / Sub-technique Tested | 1-Line Non-Spoiler Starting Hint |
-| :--- | :---: | :--- | :--- |
-| [1234D — Distinct Characters Queries](https://codeforces.com/problemset/problem/1234/D) | 1600 | Point update, 26-bit bitmask monoid merge | Represent each interval's character set as a single 32-bit integer mask merged with bitwise OR. |
-| [339D — Xenia and Bit Operations](https://codeforces.com/problemset/problem/339/D) | 1700 | Complete binary tree ($`2^n`$ leaves), level-alternating OR/XOR merge | Track each node's height above the leaves so `pushup` chooses OR on odd heights and XOR on even heights. |
-
-### Tier 2: Core Target Band (1800–2000) — Primary Rating-Push Drills
-
-| Problem | Rating | Specific Variant / Sub-technique Tested | 1-Line Non-Spoiler Starting Hint |
-| :--- | :---: | :--- | :--- |
-| [920F — SUM and REPLACE](https://codeforces.com/problemset/problem/920/F) | 1900 | Potential-pruned range update (divisor count $d(x)$) | Precompute $d(x)$ up to $`10^6`$ and skip any subtree whose maximum value is already $`\le 2`$. |
-| [1208D — Restore Permutation](https://codeforces.com/problemset/problem/1208/D) | 1900 | $`O(\log n)`$ segment tree binary walk on prefix sums | Process the array from right to left and walk the tree to find the smallest unused value whose prefix sum exceeds $`s_i`$. |
-| [1354D — Multiset](https://codeforces.com/problemset/problem/1354/D) | 1900 | Value segment tree $k$-th order statistic under tight 28 MB memory | Maintain frequency counts over $[1, n]$ using compact 32-bit integers and descend left/right by comparing $k$ with the left child's count. |
-| [1478E — Nezzar and Binary String](https://codeforces.com/problemset/problem/1478/E) | 1900 | Reverse-time lazy range-assign + range-sum | Work backwards from the target string $f$ to $s$: each interval must be forced to its strict majority bit before the query. |
-| [380C — Sereja and Brackets](https://codeforces.com/problemset/problem/380/C) | 2000 | Non-commutative monoid merge `(matched, open, close)` | When merging left and right intervals, pair `min(L.open, R.close)` unmatched brackets across the boundary. |
-| [242E — XOR on Segment](https://codeforces.com/problemset/problem/242/E) | 2000 | Bit-decomposed lazy flip (20 bits) + range sum | Decompose each number into 20 independent bits so XOR by $x$ flips the `ones` count to `len - ones` on every bit set in $x$. |
-
-### Tier 3: Stretch / Olympiad-Level (2100–2600) — Advanced Variants & National Team Techniques
-
-| Problem | Rating | Specific Variant / Sub-technique Tested | 1-Line Non-Spoiler Starting Hint |
-| :--- | :---: | :--- | :--- |
-| [1555E — Boring Segments](https://codeforces.com/problemset/problem/1555/E) | 2100 | Two pointers + lazy range-add / global-min coverage | Sort segments by weight and map each segment $[l, r]$ to unit edges $[l, r-1]$ so full connectivity equals global minimum $> 0$. |
-| [600E — Lomsat gelral](https://codeforces.com/problemset/problem/600/E) | 2300 | Dynamic segment tree merging on trees (Ren Xuandi 2018 overall DP) | Give each vertex a dynamic value segment tree over colors tracking `(max_freq, color_sum)` and merge children bottom-up in $`O(n \log n)`$. |
-| [1439C — Greedy Shopping](https://codeforces.com/problemset/problem/1439/C) | 2400 | Monotone array lazy `chmax` (range-assign on suffix) + binary walk | Exploit non-increasing monotonicity so `chmax` on $[1, x]$ reduces to range-assigning a single contiguous subinterval, then greedily jump via tree walks. |
-| [786B — Legacy](https://codeforces.com/problemset/problem/786/B) | 2600 | Segment tree optimized graph construction (in-tree/out-tree) + Dijkstra | Build a downward out-tree and an upward in-tree sharing leaves with 0-weight internal edges to expand each range-edge into $`O(\log n)`$ edges. |
+- **Phòng tránh `WRONG_ANSWER` (52/126 lượt nộp — 41.3%):**
+  1. **Chiều hợp thành nhãn lười:** Luôn kiểm tra `composition(parent, child)` áp dụng `child` trước và `parent` sau. Với nhãn affine, `(a_p, b_p) ∘ (a_c, b_c) = (a_p a_c, a_p b_c + b_p)` — tuyệt đối không cộng trước khi nhân.
+  2. **Thứ tự gộp không giao hoán:** Luôn viết `op(left_child, right_child)` trong `pushup`, `range_query` và `max_right`. Không bao giờ ngầm giả định `op(a, b) == op(b, a)`.
+  3. **Quên gọi `pushdown`:** Mọi thao tác đi xuống cây — bao gồm `point_set`, `range_query` và `max_right` — đều phải gọi `pushdown(p)` trước khi đọc thông tin nút con.
+  4. **Xung đột giá trị canh (sentinel) & nhãn bằng 0:** Trong các bài gán đoạn (như `1478E` hoặc `558E`), `0` là một giá trị gán hợp lệ; hãy dùng cờ `has_lazy` tường minh (như trong `LazySegTree` ở trên) hoặc một giá trị canh nằm ngoài miền dữ liệu (ví dụ `-1`). Trong `SegTreeBeats`, khởi tạo `se = NEG_INF` (tuyệt đối không dùng `0`, sẽ sai ngay với mảng chứa số âm!).
+  5. **Tràn số nguyên 64-bit:** Luôn tính `sum += 1LL * len * val` với `int64_t` (`i64`) trước khi nhân; phép `int * int` sẽ tràn ngầm khi $`n \le 2 \times 10^5, v \le 10^9`$.
+  6. **Quy tắc Stress Test 30 giây:** Mỗi khi tự viết nhãn lười hoặc vị nhóm tùy biến trong một bài Div. 2 D/E, hãy chạy kiểm thử sinh test ngẫu nhiên (stress test) đối chiếu với vòng lặp vét cạn (brute-force) 15 dòng trên $`n \le 20, q \le 500`$ trước khi nộp.
+- **Phòng tránh `RUNTIME_ERROR` (4/126):**
+  - Cấp phát `4 * n` cho cây đệ quy (Định lý 2). Kiểm tra chặn các đoạn rỗng (`ql > qr`).
+  - Với cây phân đoạn động / bền vững, **tuyệt đối không giữ tham chiếu hoặc con trỏ thô trỏ vào một `std::vector<Node>` đang mở rộng** (`tr[p].ls = new_node()` gây hành vi không xác định UB nếu `push_back` cấp phát lại bộ nhớ); hãy `reserve()` trước hoặc gán qua biến cục bộ `int child = new_node(); tr[p].ls = child;`.
+- **Phòng tránh `TIME_LIMIT_EXCEEDED` (4/126) & `MEMORY_LIMIT_EXCEEDED` (1/126):**
+  - Luôn khai báo `std::ios::sync_with_stdio(false); std::cin.tie(nullptr);`.
+  - Khi $`n = 10^6`$ kèm giới hạn bộ nhớ gắt (ví dụ bài `1354D` chỉ cho **28 MB**!), tránh dùng `std::vector` chứa các struct nặng hoặc mảng `4n` kiểu 64-bit; hãy dùng bộ đếm `int32_t`, ZKW Segment Tree vòng lặp (`2M`), hoặc cây Fenwick kết hợp nâng nhị phân (binary lifting).
 
 ---
 
-## 7. Primary Source Citations
+## 6. Bộ Bài tập Tuyển chọn theo Chủ đề (Lộ trình Luyện tập Cá nhân hóa)
 
-### 7.1 OI Wiki Primary Sources (Priority 1)
+Toàn bộ **12 bài tập** dưới đây đều **đã được xác minh chưa giải** đối với `Raiden_Shougun` (không trùng lặp bất kỳ mã nào trong 61 mã bài của `solved_problem_ids` trong `data/cf_profile.json`). Các bài cây phân đoạn bạn đã giải (`438D`, `526F`, `997E`) đã được chủ động loại trừ.
 
-1. **OI Wiki — Segment Tree (线段树):** `https://oi-wiki.org/ds/seg/` — dyadic decomposition, $4n$ space proof, monoid/endomorphism lazy propagation, affine tags (Luogu P3373), dynamic allocation, iterative zkw segment tree, and segment tree optimized graph construction.
-2. **OI Wiki — Segment Tree Beats & Historical Extrema (区间最值操作 & 区间历史最值):** `https://oi-wiki.org/ds/seg-beats/` — `(mx, se, cnt, sum)` pruning, potential proofs, tag lifespan, and dual-channel historical extrema (Luogu P6242).
-3. **OI Wiki — Persistent Segment Tree (可持久化线段树):** `https://oi-wiki.org/ds/persistent-seg/` — path copying, static range $k$-th smallest (Luogu P3834), and permanent tags.
-4. **OI Wiki — Segment Tree Merging & Splitting (线段树合并与分裂):** `https://oi-wiki.org/ds/seg-merge-split/` — amortized $`O(N \log V)`$ merge proof and $`O(\log V)`$ split.
-5. **OI Wiki — Li Chao Segment Tree (李超线段树):** `https://oi-wiki.org/ds/li-chao-tree/` — permanent-tag midpoint line/segment dominance (`[HEOI2013] Segment`, Luogu P4097).
-6. **OI Wiki — Nested Segment Trees (树套树):** `https://oi-wiki.org/ds/treetree/seg-seg/` and `https://oi-wiki.org/ds/treetree/fenwick-seg/` — 2D segment trees and Fenwick-outer optimizations.
-7. **OI Wiki — Offline Segment Tree Divide and Conquer (线段树分治):** `https://oi-wiki.org/misc/seg-offline/` — time-axis interval decomposition with rollback structures.
+### Tầng 1: Nền tảng / Khởi động (1600–1700) — Củng cố Cơ chế & Vị nhóm (Monoid) Sạch
 
-### 7.2 Chinese National Team Papers & Monographs (Priority 2)
+| Bài tập | Rating | Biến thể / Kỹ thuật Cụ thể | Gợi ý Khởi đầu 1 dòng (Không tiết lộ lời giải) |
+| :--- | :---: | :--- | :--- |
+| [1234D — Distinct Characters Queries](https://codeforces.com/problemset/problem/1234/D) | 1600 | Cập nhật điểm, gộp vị nhóm mặt nạ 26-bit | Biểu diễn tập ký tự của mỗi đoạn bằng một số nguyên 32-bit duy nhất và gộp bằng phép OR bit. |
+| [339D — Xenia and Bit Operations](https://codeforces.com/problemset/problem/339/D) | 1700 | Cây nhị phân hoàn chỉnh ($`2^n`$ lá), gộp OR/XOR xen kẽ theo tầng | Theo dõi độ cao của mỗi nút tính từ lá để `pushup` chọn phép OR ở độ cao lẻ và phép XOR ở độ cao chẵn. |
+
+### Tầng 2: Trọng tâm mục tiêu (1800–2000) — Bài tập Trọng điểm Đẩy Rating
+
+| Bài tập | Rating | Biến thể / Kỹ thuật Cụ thể | Gợi ý Khởi đầu 1 dòng (Không tiết lộ lời giải) |
+| :--- | :---: | :--- | :--- |
+| [920F — SUM and REPLACE](https://codeforces.com/problemset/problem/920/F) | 1900 | Cập nhật đoạn cắt tỉa theo thế năng (số ước $d(x)$) | Tính trước $d(x)$ đến $`10^6`$ và bỏ qua mọi cây con có giá trị lớn nhất đã $`\le 2`$. |
+| [1208D — Restore Permutation](https://codeforces.com/problemset/problem/1208/D) | 1900 | Đi bộ nhị phân $`O(\log n)`$ trên cây phân đoạn theo tổng tiền tố | Xử lý mảng từ phải sang trái và đi bộ trên cây để tìm giá trị chưa dùng nhỏ nhất có tổng tiền tố lớn hơn $`s_i`$. |
+| [1354D — Multiset](https://codeforces.com/problemset/problem/1354/D) | 1900 | Cây phân đoạn giá trị tìm thứ tự thứ $k$ dưới giới hạn bộ nhớ 28 MB | Duy trì tần suất trên $[1, n]$ bằng số nguyên 32-bit gọn nhẹ rồi đi xuống trái/phải dựa vào so sánh $k$ với số lượng ở nút con trái. |
+| [1478E — Nezzar and Binary String](https://codeforces.com/problemset/problem/1478/E) | 1900 | Đảo ngược thời gian + cập nhật lười gán đoạn và tổng đoạn | Duyệt ngược từ xâu đích $f$ về $s$: mỗi đoạn bắt buộc phải được ép về bit chiếm đa số nghiêm ngặt trước khi truy vấn xảy ra. |
+| [380C — Sereja and Brackets](https://codeforces.com/problemset/problem/380/C) | 2000 | Gộp vị nhóm không giao hoán `(matched, open, close)` | Khi gộp đoạn trái và phải, ghép thêm `min(L.open, R.close)` cặp ngoặc chưa khớp vượt qua ranh giới giữa hai đoạn. |
+| [242E — XOR on Segment](https://codeforces.com/problemset/problem/242/E) | 2000 | Tách bit kết hợp cập nhật lười đảo bit (20 bit) + tổng đoạn | Tách mỗi số thành 20 bit độc lập sao cho phép XOR với $x$ đổi số lượng bit `1` thành `len - ones` tại mọi vị trí bit được bật trong $x$. |
+
+### Tầng 3: Nâng cao / Cấp độ Olympic (2100–2600) — Biến thể Nâng cao & Kỹ thuật Đội tuyển Quốc gia
+
+| Bài tập | Rating | Biến thể / Kỹ thuật Cụ thể | Gợi ý Khởi đầu 1 dòng (Không tiết lộ lời giải) |
+| :--- | :---: | :--- | :--- |
+| [1555E — Boring Segments](https://codeforces.com/problemset/problem/1555/E) | 2100 | Hai con trỏ + cập nhật lười cộng đoạn / min toàn cục kiểm tra phủ | Sắp xếp các đoạn theo trọng số và ánh xạ mỗi đoạn $[l, r]$ thành các cạnh đơn vị $[l, r-1]$ sao cho tính liên thông toàn miền tương đương với min toàn cục $> 0$. |
+| [600E — Lomsat gelral](https://codeforces.com/problemset/problem/600/E) | 2300 | Gộp cây phân đoạn động trên cây (DP tổng thể của Ren Xuandi 2018) | Gán cho mỗi đỉnh một cây phân đoạn động theo màu lưu `(max_freq, color_sum)` rồi gộp từ dưới lên trong $`O(n \log n)`$. |
+| [1439C — Greedy Shopping](https://codeforces.com/problemset/problem/1439/C) | 2400 | Mảng đơn điệu + cập nhật lười `chmax` (gán trên hậu tố) + đi bộ nhị phân | Khai thác tính đơn điệu không tăng để quy thao tác `chmax` trên $[1, x]$ về phép gán một đoạn con liên tiếp duy nhất, sau đó nhảy tham lam bằng đi bộ trên cây. |
+| [786B — Legacy](https://codeforces.com/problemset/problem/786/B) | 2600 | Tối ưu dựng đồ thị bằng cây phân đoạn (cây vào/cây ra) + Dijkstra | Dựng một cây hướng ra đi xuống và một cây hướng vào đi lên dùng chung các nút lá với cạnh nội bộ trọng số 0 để khai triển mỗi cạnh-đoạn thành $`O(\log n)`$ cạnh. |
+
+---
+
+## 7. Trích dẫn Nguồn Gốc
+
+### 7.1 Nguồn gốc OI Wiki (Ưu tiên 1)
+
+1. **OI Wiki — Segment Tree (线段树):** `https://oi-wiki.org/ds/seg/` — phân rã nhị phân, chứng minh bộ nhớ $4n$, cập nhật lười theo mô hình vị nhóm/tự đồng cấu, nhãn affine (Luogu P3373), cây phân đoạn động, ZKW Segment Tree vòng lặp và tối ưu dựng đồ thị bằng cây phân đoạn.
+2. **OI Wiki — Segment Tree Beats & Historical Extrema (区间最值操作 & 区间历史最值):** `https://oi-wiki.org/ds/seg-beats/` — cắt tỉa `(mx, se, cnt, sum)`, chứng minh thế năng, vòng đời nhãn và cực trị lịch sử hai kênh (Luogu P6242).
+3. **OI Wiki — Persistent Segment Tree (可持久化线段树):** `https://oi-wiki.org/ds/persistent-seg/` — sao chép đường đi, tìm phần tử nhỏ thứ $k$ tĩnh trên đoạn (Luogu P3834) và nhãn vĩnh viễn.
+4. **OI Wiki — Segment Tree Merging & Splitting (线段树合并与分裂):** `https://oi-wiki.org/ds/seg-merge-split/` — chứng minh độ phức tạp gộp khấu hao $`O(N \log V)`$ và thao tác tách $`O(\log V)`$.
+5. **OI Wiki — Li Chao Segment Tree (李超线段树):** `https://oi-wiki.org/ds/li-chao-tree/` — nhãn vĩnh viễn lưu đường/đoạn thẳng ưu thế tại trung điểm (`[HEOI2013] Segment`, Luogu P4097).
+6. **OI Wiki — Nested Segment Trees (树套树):** `https://oi-wiki.org/ds/treetree/seg-seg/` và `https://oi-wiki.org/ds/treetree/fenwick-seg/` — cây phân đoạn 2D và tối ưu dùng cây Fenwick bên ngoài.
+7. **OI Wiki — Offline Segment Tree Divide and Conquer (线段树分治):** `https://oi-wiki.org/misc/seg-offline/` — phân rã khoảng trên trục thời gian kết hợp cấu trúc dữ liệu hỗ trợ hoàn tác.
+
+### 7.2 Tuyển tập Bài báo Đội tuyển Quốc gia Trung Quốc & Chuyên khảo (Ưu tiên 2)
 
 1. **Lin Tao (林涛), 2004** — *《线段树的应用》* (*Applications of Segment Trees*), 2004年国家集训队论文.
 2. **Xue Mao (薛矛), 2004** — *《解决动态统计问题的两把利刃——剖析线段树与矩形切割》* (*Two Sharp Blades for Dynamic Statistics: Dissecting Segment Trees and Rectangle Cutting*), 2004年国家集训队论文.
-3. **Zhang Kunwei (张昆玮 / zkw), 2010** — *《统计的力量——线段树全接触》* (*The Power of Statistics: Complete Contact with Segment Trees*), Tsinghua / NOI Winter Camp Monograph (zkw segment tree, permanent tags, differential values).
-4. **Ji Ruyi (吉如一), 2016** — *《区间最值操作与历史最值问题》* (*Interval Most-Value Operations and Historical Most-Value Problems*), IOI 2016 中国国家候选队论文集 (Segment Tree Beats potential proofs, tag lifespan, HDU 5306 / Luogu P4314 / P6242).
-5. **Ren Xuandi (任轩笛), 2018** — *《解决树上连通块问题的一些技巧和工具》* (*Techniques and Tools for Tree Connected Component Problems*), IOI 2018 中国国家候选队论文集 (Overall DP via Segment Tree Merging).
+3. **Zhang Kunwei (张昆玮 / zkw), 2010** — *《统计的力量——线段树全接触》* (*The Power of Statistics: Complete Contact with Segment Trees*), chuyên khảo Tsinghua / NOI Winter Camp (ZKW Segment Tree, nhãn vĩnh viễn, giá trị sai phân).
+4. **Ji Ruyi (吉如一), 2016** — *《区间最值操作与历史最值问题》* (*Interval Most-Value Operations and Historical Most-Value Problems*), IOI 2016 中国国家候选队论文集 (các chứng minh thế năng của Segment Tree Beats, vòng đời nhãn, HDU 5306 / Luogu P4314 / P6242).
+5. **Ren Xuandi (任轩笛), 2018** — *《解决树上连通块问题的一些技巧和工具》* (*Techniques and Tools for Tree Connected Component Problems*), IOI 2018 中国国家候选队论文集 (Quy hoạch động tổng thể qua Gộp Cây phân đoạn).
 
-### 7.3 Official Codeforces API & Problemset Metadata (Priority 3)
+### 7.3 Codeforces API & Siêu dữ liệu Kho bài Chính thức (Ưu tiên 3)
 
-- **Codeforces API:** `https://codeforces.com/apiHelp` (used via `scripts/sync_cf_profile.py` to generate `data/cf_profile.json` and verify `solved_problem_ids`).
-- **Curated Unsolved Problems:** `1234D`, `339D`, `920F`, `1208D`, `1354D`, `1478E`, `380C`, `242E`, `1555E`, `600E`, `1439C`, `786B`.
-- **Excluded Already-Solved Problems:** `438D`, `526F`, `997E`.
+- **Codeforces API:** `https://codeforces.com/apiHelp` (được sử dụng qua `scripts/sync_cf_profile.py` để sinh `data/cf_profile.json` và xác minh `solved_problem_ids`).
+- **Các bài tập chưa giải được tuyển chọn:** `1234D`, `339D`, `920F`, `1208D`, `1354D`, `1478E`, `380C`, `242E`, `1555E`, `600E`, `1439C`, `786B`.
+- **Các bài đã giải được loại trừ:** `438D`, `526F`, `997E`.
 
-### 7.4 International Cross-Checks (Priority 4 — Supplement Only)
+### 7.4 Đối chiếu Nguồn Quốc tế (Ưu tiên 4 — Chỉ mang tính Bổ trợ)
 
 - **CP-Algorithms — Segment Tree:** `https://cp-algorithms.com/data_structures/segment_tree.html`
 - **USACO Guide — Segment Tree Beats:** `https://usaco.guide/advanced/seg-tree-beats`
