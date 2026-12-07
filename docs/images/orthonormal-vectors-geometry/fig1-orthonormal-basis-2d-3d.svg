@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420">
+
+  <defs>
+    <style>
+      .title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 16px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; font-weight: 600; fill: #334155; }
+      .label { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; font-weight: 600; }
+      .math { font-family: 'Times New Roman', Georgia, serif; font-size: 14px; font-style: italic; font-weight: 600; }
+      .note { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11.5px; fill: #475569; }
+      .badge { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; font-weight: 700; }
+    </style>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+    </marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+  </defs>
+
+  <rect width="880" height="420" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="440" y="32" text-anchor="middle" class="title">Hình 1: Ý nghĩa hình học của Hệ vector Trực chuẩn (Orthonormal Basis) trong 2D và 3D</text>
+
+  <!-- Panel 1: 2D -->
+  <rect x="24" y="52" width="396" height="344" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="222" y="76" text-anchor="middle" class="subtitle">2D: Hệ trục quay trên Đường tròn Đơn vị (Unit Circle)</text>
+
+  <!-- Grid & Axes -->
+  <line x1="60" y1="225" x2="380" y2="225" stroke="#cbd5e1" stroke-width="1.2" marker-end="url(#arrow-gray)"/>
+  <line x1="210" y1="365" x2="210" y2="95" stroke="#cbd5e1" stroke-width="1.2" marker-end="url(#arrow-gray)"/>
+  <text x="385" y="229" class="note">x</text>
+  <text x="218" y="102" class="note">y</text>
+
+  <!-- Unit Circle -->
+  <circle cx="210" cy="225" r="115" fill="#eff6ff" fill-opacity="0.35" stroke="#93c5fd" stroke-width="1.6" stroke-dasharray="5,4"/>
+  <text x="317" y="247" class="note" fill="#3b82f6">r = 1</text>
+
+  <!-- Standard basis e1, e2 (muted) -->
+  <line x1="210" y1="225" x2="325" y2="225" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#arrow-gray)"/>
+  <line x1="210" y1="225" x2="210" y2="110" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#arrow-gray)"/>
+  <text x="333" y="219" class="note">e₁</text>
+  <text x="218" y="106" class="note">e₂</text>
+
+  <!-- Angle arc -->
+  <path d="M 252.0 225.0 A 42 42 0 0 0 245.6 202.7" fill="none" stroke="#64748b" stroke-width="1.4"/>
+  <text x="258" y="213" class="math" fill="#475569">θ</text>
+
+  <!-- Right angle between q1 and q2 -->
+  <polyline points="223.6,216.5 215.1,203.0 201.5,211.4" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+
+  <!-- Unit square spanned by q1, q2 -->
+  <polygon points="210,225 307.5,164.1 246.6,66.5 149.1,127.5"
+           fill="#dbeafe" fill-opacity="0.35" stroke="#60a5fa" stroke-width="1" stroke-dasharray="3,3"/>
+
+  <!-- Orthonormal vectors q1, q2 -->
+  <line x1="210" y1="225" x2="307.5" y2="164.1" stroke="#2563eb" stroke-width="3" marker-end="url(#arrow-blue)"/>
+  <line x1="210" y1="225" x2="149.1" y2="127.5" stroke="#dc2626" stroke-width="3" marker-end="url(#arrow-red)"/>
+
+  <text x="315.5" y="160.1" class="label" fill="#2563eb">q₁ (‖q₁‖ = 1)</text>
+  <text x="71.1" y="121.5" class="label" fill="#dc2626">q₂ (‖q₂‖ = 1)</text>
+  <text x="222" y="199" class="note" fill="#0f172a">90°</text>
+
+  <!-- Bottom summary box Panel 1 -->
+  <rect x="42" y="346" width="360" height="38" rx="6" fill="#f1f5f9"/>
+  <text x="222" y="369" text-anchor="middle" class="note">q₁·q₂ = 0 (vuông góc)  &amp;  ‖q₁‖ = ‖q₂‖ = 1 (đơn vị)  ⇒  Diện tích hình vuông = 1</text>
+
+  <!-- Panel 2: 3D -->
+  <rect x="440" y="52" width="416" height="344" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="648" y="76" text-anchor="middle" class="subtitle">3D: Khung trực chuẩn &amp; Khối lập phương Đơn vị (det Q = +1)</text>
+
+  <!-- Unit sphere outline -->
+  <circle cx="640" cy="240" r="118" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" stroke-dasharray="5,4"/>
+  <ellipse cx="640" cy="240" rx="118" ry="38" fill="none" stroke="#cbd5e1" stroke-width="1.1" stroke-dasharray="4,4"/>
+
+  <!-- Unit cube faces (semi-transparent) -->
+  <polygon points="640.0,240.0 732.4,273.6 677.8,317.7 585.4,284.1"
+           fill="#dbeafe" fill-opacity="0.35" stroke="#93c5fd" stroke-width="1"/>
+  <polygon points="640.0,240.0 732.4,273.6 732.4,173.9 640.0,140.2"
+           fill="#dcfce7" fill-opacity="0.30" stroke="#86efac" stroke-width="1"/>
+  <polygon points="640.0,240.0 585.4,284.1 585.4,184.3 640.0,140.2"
+           fill="#fee2e2" fill-opacity="0.28" stroke="#fca5a5" stroke-width="1"/>
+  <!-- Outer cube edges -->
+  <line x1="677.8" y1="317.7" x2="677.8" y2="217.9" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="732.4" y1="173.9" x2="677.8" y2="217.9" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="585.4" y1="184.3" x2="677.8" y2="217.9" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3"/>
+
+  <!-- 3D Right angle markers -->
+  <polyline points="654.8,245.4 646.0,252.4 631.3,247.1" fill="none" stroke="#475569" stroke-width="1.3"/>
+  <polyline points="654.8,245.4 654.8,229.4 640.0,224.0" fill="none" stroke="#475569" stroke-width="1.3"/>
+  <polyline points="631.3,247.1 631.3,231.1 640.0,224.0" fill="none" stroke="#475569" stroke-width="1.3"/>
+
+  <!-- Orthonormal triad q1, q2, q3 -->
+  <line x1="640.0" y1="240.0" x2="732.4" y2="273.6" stroke="#2563eb" stroke-width="3" marker-end="url(#arrow-blue)"/>
+  <line x1="640.0" y1="240.0" x2="585.4" y2="284.1" stroke="#dc2626" stroke-width="3" marker-end="url(#arrow-red)"/>
+  <line x1="640.0" y1="240.0" x2="640.0" y2="140.2" stroke="#059669" stroke-width="3" marker-end="url(#arrow-green)"/>
+
+  <text x="740.4" y="279.6" class="label" fill="#2563eb">q₁</text>
+  <text x="563.4" y="298.1" class="label" fill="#dc2626">q₂</text>
+  <text x="648.0" y="136.2" class="label" fill="#059669">q₃</text>
+
+  <!-- Bottom summary box Panel 2 -->
+  <rect x="458" y="346" width="380" height="38" rx="6" fill="#f1f5f9"/>
+  <text x="648" y="369" text-anchor="middle" class="note">qᵢ·qⱼ = δᵢⱼ  ⇔  QᵀQ = I₃  ⇒  Thể tích khối hộp = |det(Q)| = 1</text>
+</svg>
